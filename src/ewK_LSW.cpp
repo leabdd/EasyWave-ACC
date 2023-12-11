@@ -203,30 +203,46 @@ int ewKernel_Step( double mtime )
 {
   int i,j,enlarge;
   real absH;
-  struct GRIDNODE *nod;
+  struct GRIDNODE *nod = new GRIDNODE[Imax * Jmax];;
+
+  struct GRIDNODE *nodTest = new GRIDNODE[Imax * Jmax];
 
   // sea floor topography (mass conservation)
-  #pragma omp parallel for default(shared) private(i,j,nod,absH)
-  #pragma acc kernels private(i,j,nod,absH)
-  for( i=Imin; i<=Imax; i++ ) {
-    for( j=Jmin; j<=Jmax; j++ ) {
-
-      nod  = &Node[ind(j,i)];
-
-      if( nod->v[iD] < 0 ) continue;
-
-      nod->v[iH] = nod->v[iH] - nod->v[iR1]*( nod->v[iM] - nodL->v[iM] + nod->v[iN]*R6[j] - nodD->v[iN]*R6[j-1] );
-
-      absH = fabs(nod->v[iH]);
-
-      if( absH < Par.sshClipThreshold ) nod->v[iH] = 0.;
-
-      if( nod->v[iH] > nod->v[iHmax] ) nod->v[iHmax] = nod->v[iH];
-
-      if( Par.sshArrivalThreshold && nod->v[iTime] < 0 && absH > Par.sshArrivalThreshold ) nod->v[iTime] = (real)mtime;
-
+  for (i = Imin; i <= Imax; i++) {
+    for (j = Jmin; j <= Jmax; j++) {
+      nod[i * Jmax + j] = Node[ind(j, i)];
     }
   }
+
+#pragma acc data copyin(nod[:Imax*Jmax], R6[:NLat+1]) copyout(nodTest[:Imax*Jmax])
+  {
+#pragma acc parallel loop 
+    for (i = Imin; i <= Imax; i++) {
+      #pragma acc loop independent
+      for (j = Jmin; j <= Jmax; j++) {
+        int index = i * Jmax + j;
+        if (nodTest[index].v[iD] < 0) continue;
+
+        nodTest[index].v[iH] =
+            nod[index].v[iH] -
+            nod[index].v[iR1] *
+                nod[index].v[iM] - nodL->v[iM] +
+                 nod[index].v[iN] * R6[j] - (nodD->v[iN] * R6[j - 1]);
+
+        absH = fabs(nodTest[index].v[iH]);
+
+        if (absH < Par.sshClipThreshold) nodTest[index].v[iH] = 0.;
+
+        if (nodTest[index].v[iH] > nodTest[index].v[iHmax])
+          nodTest[index].v[iHmax] = nodTest[index].v[iH];
+
+        if (Par.sshArrivalThreshold && nodTest[index].v[iTime] < 0 &&
+            absH > Par.sshArrivalThreshold)
+          nodTest[index].v[iTime] = (real)mtime;
+      }
+    }
+  }
+
 
   // open bondary conditions
   if( Jmin <= 2 ) {
