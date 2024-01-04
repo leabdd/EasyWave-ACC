@@ -1,6 +1,6 @@
 CC = g++
 NVC = nvc++
-CFLAGS = -O3 -fopenmp
+CFLAGS = -O0 -g 
 ACCFLAGS = -acc -Minfo=accel
 ACC_P4 = -gpu=cc61
 ACC_A2 = -gpu=cc86
@@ -15,7 +15,7 @@ easyWave: EasyWave.cpp *.cpp
 	$(CC) $(CFLAGS) $^ -o $@
 
 easyWave_omp: EasyWave.cpp *.cpp
-	$(CC) $(CFLAGS) $^ -o $@
+	$(CC) $(CFLAGS) -fopenmp $^ -o $@
 
 easyWave_p4: EasyWave.cpp *.cpp
 	$(NVC) $(CFLAGS) $(ACCFLAGS) $(ACC_P4) $^ -o $@ 
