@@ -1,8 +1,8 @@
 CC = g++
 NVC = nvc++
-CFLAGS = -g -fopenmp
+CFLAGS = -fopenmp
 ACCFLAGS = -acc -target=gpu -Minfo=accel
-ACC_P4 = -gpu=cc61,debug
+ACC_P4 = -gpu=cc61
 ACC_A2 = -gpu=cc86
 
 .PHONY: clean
