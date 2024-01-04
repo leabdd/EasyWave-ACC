@@ -6,8 +6,23 @@
 #include "easywave.h"
 #include "cEwPoi.h"
 #include <omp.h>
+#include <sys/time.h>
 
 #define POIEXIST ( Par.filePoi )
+
+// function to return the elapsed wall clock time in seconds.
+double get_wall_time(){
+  struct timeval time;
+  if (gettimeofday(&time,NULL)){
+    //  Handle error
+    return 0;
+  }
+  return (double)time.tv_sec + (double)time.tv_usec * .000001;
+}
+
+#ifndef _OPENMP
+#define omp_get_wtime() get_wall_time()
+#endif
 
 struct EWPARAMS Par;   // Control parameters for the run
 
