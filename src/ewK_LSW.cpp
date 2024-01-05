@@ -202,143 +202,110 @@ int ewKernel_LoadSrc( cOgrd& src )
 int ewKernel_Step(double mtime) {
   int i, j, enlarge;
   real absH;
-  struct GRIDNODE *nod = new GRIDNODE[NLat * NLon];
+  struct GRIDNODE *nod;
 
-#define val_at(node, var) (node * MAX_VARS_PER_NODE) + var
+// sea floor topography (mass conservation)
+#pragma omp parallel for default(shared) private(i,j,nod,absH)
+#pragma acc data copy(Node[ : NLat * NLon])
+  {
+#pragma acc parallel loop
+    for (i = Imin; i <= Imax; i++) {
+#pragma acc loop independent
+      for (j = Jmin; j <= Jmax; j++) {
+        nod = &Node[ind(j, i)];
 
-  for (i = 0; i < NLat * NLon; ++i) {
-    // nod[i] = Node[i];
-    for (j = 0; j < MAX_VARS_PER_NODE; ++j) {
-      nod[i].v[j] = Node[i].v[j];
-      // if (j == iR1 && Node[i].v[j] != 0.0) printf("%d %f\n", i, Node[i].v[j]);
+        if (nod->v[iD] < 0) continue;
+
+        nod->v[iH] = nod->v[iH] - nod->v[iR1] * (nod->v[iM] - nodL->v[iM] +
+                                                 nod->v[iN] * R6[j] -
+                                                 nodD->v[iN] * R6[j - 1]);
+
+        absH = fabs(nod->v[iH]);
+
+        if (absH < Par.sshClipThreshold) nod->v[iH] = 0.;
+
+        if (nod->v[iH] > nod->v[iHmax]) nod->v[iHmax] = nod->v[iH];
+
+        if (Par.sshArrivalThreshold && nod->v[iTime] < 0 &&
+            absH > Par.sshArrivalThreshold)
+          nod->v[iTime] = (real)mtime;
+      }
     }
   }
-  // printf("nod: %f\n", nod[249908].v[iR1]);
 
-  int cont_size = sizeof(GRIDNODE) / sizeof(real) * NLat * NLon;
-  real *my_pointer = reinterpret_cast<real *>(nod);
-  real *c = new real[cont_size];
-
-  for (int i = 0; i < NLat*NLon; i++) {
-    int x = i % NLat;
-    int y = floor(i/NLon);
-    for (int j = 0; j < MAX_VARS_PER_NODE; j++) {
-      my_pointer[val_at(i,j)] = Node[i].v[j];
-      c[val_at(i,j)] = Node[i].v[j];
-    }
-    // my_pointer[val_at(i, iH)] = Node[i].v[iH];
-    // my_pointer[val_at(i, iR4)] = Node[i].v[iR4];
-    // my_pointer[val_at(i, iR1)] = Node[i].v[iR1];
-    // my_pointer[val_at(i, iR2)] = Node[i].v[iR2];
-    // my_pointer[val_at(i, iM)] = Node[i].v[iM];
-    // my_pointer[val_at(i, iN)] = Node[i].v[iN];
-    // my_pointer[val_at(i, iD)] = Node[i].v[iD];
-    // my_pointer[val_at(i, iTime)] = Node[i].v[iTime];
-  }
-
-#pragma acc parallel loop copyin(my_pointer[ : cont_size]) \
-    copyout(c[ : cont_size])
-  for (i = 1; i < NLat * NLon - 1; i++) {
-// #pragma acc loop independent
-    // for (j = 1; j < MAX_VARS_PER_NODE - 1; j++) {
-      if (my_pointer[val_at(i, iD)] < 0) continue;
-
-      c[val_at(i, iH)] =
-          my_pointer[val_at(i, iH)] -
-          my_pointer[val_at(i, iR1)] *
-              (my_pointer[val_at(i, iM)] - (my_pointer - NLat)[val_at(i, iM)] +
-               my_pointer[val_at(i, iN)] * R6[i % NLat] -
-               (my_pointer - 1)[val_at(i, iN)] * R6[(i % NLat) - 1]);
-      absH = fabs(my_pointer[val_at(i, iH)]);
-
-      if (absH < Par.sshClipThreshold) c[val_at(i, iH)] = 0.;
-
-      if (my_pointer[val_at(i, iH)] > my_pointer[val_at(i, iHmax)])
-        c[val_at(i, iHmax)] = my_pointer[val_at(i, iH)];
-
-      if (Par.sshArrivalThreshold && my_pointer[val_at(i, iTime)] < 0 &&
-          absH > Par.sshArrivalThreshold)
-        c[val_at(i, iTime)] = (real)mtime;
-    // }
-  }
-  
   // open bondary conditions
   if (Jmin <= 2) {
     for (i = 2; i <= (NLon - 1); i++) {
-      c[val_at((i-1)*NLat, iH)] = sqrt(pow(c[val_at((i-1)*NLat, iN)], 2.) +
-                        0.25 * pow((c[val_at((i-1)*NLat, iM)] + (c-NLat)[val_at((i-1)*NLat, iM)]), 2.)) *
+      nod = &Node[ind(1, i)];
+      nod->v[iH] = sqrt(pow(nod->v[iN], 2.) +
+                        0.25 * pow((nod->v[iM] + nodL->v[iM]), 2.)) *
                    C1[i];
-      if (c[val_at((i-1)*NLat, iN)] > 0) c[val_at((i-1)*NLat, iH)] = -c[val_at((i-1)*NLat, iH)];
+      if (nod->v[iN] > 0) nod->v[iH] = -nod->v[iH];
     }
   }
   if (Imin <= 2) {
     for (j = 2; j <= (NLat - 1); j++) {
-      c[val_at(i % NLat, iH)] = sqrt(pow(c[val_at(i % NLat, iM)], 2.) +
-                        0.25 * pow((c[val_at(i % NLat, iN)] + (c-1)[val_at(i % NLat, iN)]), 2.)) *
+      nod = &Node[ind(j, 1)];
+      nod->v[iH] = sqrt(pow(nod->v[iM], 2.) +
+                        0.25 * pow((nod->v[iN] + nodD->v[iN]), 2.)) *
                    C2[j];
-      if (c[val_at(i % NLat, iM)] > 0) c[val_at(i % NLat, iH)] = -c[val_at(i % NLat, iH)];
+      if (nod->v[iM] > 0) nod->v[iH] = -nod->v[iH];
     }
   }
   if (Jmax >= (NLat - 1)) {
     for (i = 2; i <= (NLon - 1); i++) {
-      c[val_at(((i - 1) * NLat + NLat - 1), iH)] = sqrt(pow((c-1)[val_at((i - 1) * NLat + NLat - 1, iN)], 2.) +
-                        0.25 * pow((c[val_at((i - 1) * NLat + NLat - 1, iM)] + (c-1)[val_at((i - 1) * NLat + NLat - 1, iM)]), 2.)) *
+      nod = &Node[ind(NLat, i)];
+      nod->v[iH] = sqrt(pow(nodD->v[iN], 2.) +
+                        0.25 * pow((nod->v[iM] + nodD->v[iM]), 2.)) *
                    C3[i];
-      if (c[val_at((i - 1) * NLat + NLat - 1, iN)] < 0) c[val_at((i - 1) * NLat + NLat - 1, iH)] = -c[val_at((i - 1) * NLat + NLat - 1, iH)];
+      if (nodD->v[iN] < 0) nod->v[iH] = -nod->v[iH];
     }
   }
   if (Imax >= (NLon - 1)) {
     for (j = 2; j <= (NLat - 1); j++) {
-      c[val_at(ind(j, NLon), iH)] = sqrt(pow((c-NLat)[val_at(ind(j, NLon), iM)], 2.) +
-                        0.25 * pow((c[val_at(ind(j, NLon), iN)] + (c-1)[val_at(ind(j, NLon), iN)]), 2.)) *
+      nod = &Node[ind(j, NLon)];
+      nod->v[iH] = sqrt(pow(nodL->v[iM], 2.) +
+                        0.25 * pow((nod->v[iN] + nodD->v[iN]), 2.)) *
                    C4[j];
-      if (c[val_at(ind(j, NLon),iM)] < 0) c[val_at(ind(j, NLon),iH)] = -c[val_at(ind(j, NLon),iH)];
+      if (nodL->v[iM] < 0) nod->v[iH] = -nod->v[iH];
     }
   }
   if (Jmin <= 2) {
-    c[val_at(ind(1, 1), iH)] = sqrt(pow(c[val_at(ind(1, 1), iM)], 2.) + pow(c[val_at(ind(1, 1), iN)], 2.)) * C1[1];
-    if (c[val_at(ind(1, 1), iN)] > 0) c[val_at(ind(1, 1), iH)] = -c[val_at(ind(1, 1), iH)];
-    c[val_at(ind(1, NLon), iH)] = sqrt(pow((c-NLat)[val_at(ind(1, NLon),iM)], 2.) + pow(c[val_at(ind(1, NLon),iN)], 2.)) * C1[NLon];
-    if (c[val_at(ind(1, NLon),iN)] > 0) c[val_at(ind(1, NLon),iH)] = -c[val_at(ind(1, NLon),iH)];
+    nod = &Node[ind(1, 1)];
+    nod->v[iH] = sqrt(pow(nod->v[iM], 2.) + pow(nod->v[iN], 2.)) * C1[1];
+    if (nod->v[iN] > 0) nod->v[iH] = -nod->v[iH];
+    nod = &Node[ind(1, NLon)];
+    nod->v[iH] = sqrt(pow(nodL->v[iM], 2.) + pow(nod->v[iN], 2.)) * C1[NLon];
+    if (nod->v[iN] > 0) nod->v[iH] = -nod->v[iH];
   }
   if (Jmin >= (NLat - 1)) {
-    c[val_at(ind(1, NLat),iH)] = sqrt(pow(c[val_at(ind(1, NLat),iM)], 2.) + pow((c-1)[val_at(ind(1, NLat),iN)], 2.)) * C3[1];
-    if ((c-1)[val_at(ind(1, NLat),iN)] < 0) c[val_at(ind(1, NLat),iH)] = -c[val_at(ind(1, NLat),iH)];
-    
-    c[val_at(ind(NLat, NLon),iH)] = sqrt(pow((c-NLat)[val_at(ind(NLat, NLon),iM)], 2.) + pow((c-1)[val_at(ind(NLat, NLon),iN)], 2.)) * C3[NLon];
-    if ((c-1)[val_at(ind(NLat, NLon),iN)] < 0) c[val_at(ind(NLat, NLon),iH)] = -c[val_at(ind(NLat, NLon),iH)];
+    nod = &Node[ind(NLat, 1)];
+    nod->v[iH] = sqrt(pow(nod->v[iM], 2.) + pow(nodD->v[iN], 2.)) * C3[1];
+    if (nodD->v[iN] < 0) nod->v[iH] = -nod->v[iH];
+    nod = &Node[ind(NLat, NLon)];
+    nod->v[iH] = sqrt(pow(nodL->v[iM], 2.) + pow(nodD->v[iN], 2.)) * C3[NLon];
+    if (nodD->v[iN] < 0) nod->v[iH] = -nod->v[iH];
   }
 
-   // Move back to Node
-  for (i = 1; i < NLat * NLon - 1; i++) {
-    for (j = 1; j < MAX_VARS_PER_NODE - 1; j++) {
-      Node[i].v[j] = c[val_at(i,j)];
-    }
-  }
+// moment conservation
+#pragma omp parallel for default(shared) private(i,j,nod)
+#pragma acc data copy(Node[ : NLat * NLon])
+  {
+#pragma acc parallel loop
+    for (i = Imin; i <= Imax; i++) {
+#pragma acc loop independent
+      for (j = Jmin; j <= Jmax; j++) {
+        nod = &Node[ind(j, i)];
 
-// // moment conservation
+        if (nod->v[iD] > 0 && nodR->v[iD] > 0) {
+          // printf("Before iM: %f\n", nod->v[iM]);
+          nod->v[iM] = nod->v[iM] - nod->v[iR2] * (nodR->v[iH] - nod->v[iH]);
+          // printf("After iM: %f\n", nod->v[iM]);
+        }
 
-// my_pointer = c;
-  for (int j = 0; j < MAX_VARS_PER_NODE; j++) {
-      my_pointer[val_at(i,j)] = c[val_at(i,j)];
-  }
-
-#pragma acc parallel loop copyin(my_pointer[ : cont_size]) \
-    copyout(c[ : cont_size])
-  for (i = 1; i <= NLat * NLon - 1; i++) {
-    if (c[val_at(i,iD)] > 0 && (c+NLat)[val_at(i,iD)] > 0) {
-      // printf("Before iM: %f %f\n", c[val_at(i,iM)]);
-      c[val_at(i,iM)] = my_pointer[val_at(i,iM)] - my_pointer[val_at(i,iR2)] * ((my_pointer+NLat)[val_at(i,iH)] - my_pointer[val_at(i,iH)]);
-      // printf("After iM: %f\n", c[val_at(i,iM)]);
-    }
-    if (c[val_at(i,iD)] > 0 && (c+1)[val_at(i,iD)] > 0) {
-      c[val_at(i,iN)] = my_pointer[val_at(i,iN)] - my_pointer[val_at(i,iR4)] * ((my_pointer+1)[val_at(i,iH)] - my_pointer[val_at(i,iH)]);
-    }
-  }
-
-  for (i = 1; i < NLat * NLon - 1; i++) {
-    for (j = 1; j < MAX_VARS_PER_NODE - 1; j++) {
-      Node[i].v[j] = c[val_at(i,j)];
+        if (nod->v[iD] > 0 && nodU->v[iD] > 0)
+          nod->v[iN] = nod->v[iN] - nod->v[iR4] * (nodU->v[iH] - nod->v[iH]);
+      }
     }
   }
 
@@ -429,9 +396,7 @@ int ewKernel_Step(double mtime) {
       if (Jmax > (NLat - 1)) Jmax = NLat - 1;
     }
   }
-  
-  delete[] c;
-  delete[] nod;
+
   return 0;
 }
 
