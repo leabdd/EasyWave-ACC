@@ -22,6 +22,8 @@ int main(int argc, char **argv) {
   GRIDNODE *grid = new GRIDNODE[GRID_SIZE];
   GRIDNODE *c = new GRIDNODE[GRID_SIZE];
 
+#pragma acc enter data create(c[ : GRID_SIZE], grid[ : GRID_SIZE])
+
   // initialize with 1
   for (std::size_t i = 0; i < GRID_SIZE; ++i) {
     for (std::size_t j = 0; j < MAX_VARS_PER_NODE; ++j) {
@@ -36,17 +38,20 @@ int main(int argc, char **argv) {
     grid[i].v[iTime] = grid[i].v[iH] * grid[i].v[iR4];
   }
 
-#pragma acc data copyout(c[ : GRID_SIZE]) copyin(grid[ : GRID_SIZE])
-  {
-#pragma acc parallel loop
-    for (std::size_t i = 0; i < GRID_SIZE; i++) {
+#pragma acc update device(grid[ : GRID_SIZE])
+
+  // do some random arithmetic operations
+
+#pragma acc parallel loop present(grid, c)
+  for (std::size_t i = 0; i < GRID_SIZE; i++) {
 #pragma acc loop independent
-      for (std::size_t j = 1; j < MAX_VARS_PER_NODE - 1; j++) {
-        // some random arithmetic operations
-        c[i].v[j] = grid->v[j - 1] * grid->v[j] / grid->v[j + 1];
-      }
+    for (std::size_t j = 1; j < MAX_VARS_PER_NODE - 1; j++) {
+      // some random arithmetic operations
+      c[i].v[j] = grid->v[j - 1] * grid->v[j] / grid->v[j + 1];
     }
   }
+
+#pragma acc exit data copyout(c[ : GRID_SIZE])
 
   // build checksum over grid
   double checksum = 0;

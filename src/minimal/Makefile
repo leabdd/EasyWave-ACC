@@ -1,7 +1,7 @@
 CC = g++
 NVC = nvc++
 CFLAGS = -fopenmp
-ACCFLAGS = -acc -target=gpu -Minfo=accel
+ACCFLAGS = -acc -target=gpu -Minfo=accel -fast
 ACC_P4 = -gpu=cc61
 ACC_A2 = -gpu=cc86
 
