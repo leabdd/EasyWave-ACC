@@ -168,7 +168,7 @@ int ewKernel_LoadGrid(cOgrd &btm) {
 //================= Reload kernel with new initial conditions ==================
 int ewKernel_LoadSrc(cOgrd &src) {\
 
-#pragma acc enter data create(Node[:NLon * NLat])
+#pragma acc enter data copyin(Node[:NLon * NLat])
   int i, j, m;
 
   Imin = NLon;
@@ -214,7 +214,7 @@ void update() {
 }
 
 void copyOut() {
-#pragma acc update self(Node[:NLon * NLat]) async
+#pragma acc update self(Node[:NLon * NLat])
   return;
 }
 
@@ -231,7 +231,7 @@ int ewKernel_Step(double mtime) {
 // sea floor topography (mass conservation)
 // #pragma acc data copy(Node[ : NLat * NLon])
 //   {
-#pragma acc parallel loop present(Node) async
+#pragma acc parallel loop present(Node)
     for (i = Imin; i <= Imax; i++) {
 #pragma acc loop independent
       for (j = Jmin; j <= Jmax; j++) {
@@ -316,9 +316,10 @@ int ewKernel_Step(double mtime) {
     if (nodD->v[iN] < 0) nod->v[iH] = -nod->v[iH];
   }
 }
+#pragma acc wait
 // moment conservation
 
-#pragma acc parallel loop present(Node) async
+#pragma acc parallel loop present(Node)
     for (i = Imin; i <= Imax; i++) {
 #pragma acc loop independent
       for (j = Jmin; j <= Jmax; j++) {
@@ -431,10 +432,12 @@ int ewKernel_Step(double mtime) {
     }
   }
 }
+#pragma acc wait
   return 0;
 }
 //================= Giving back SSH ==================
 int ewKernel_Query_SSH(cOgrd &grd) {
+  #pragma acc update self(Node[:NLon * NLat])
   grd.initialize(getLon(Imin), getLon(Imax), Imax - Imin + 1, getLat(Jmin),
                  getLat(Jmax), Jmax - Jmin + 1);
 
@@ -449,6 +452,7 @@ int ewKernel_Query_SSH(int *idx, double *val)
 // Grid index list will be advanced until value of -1
 // Calling function should ensure that (1) the list is ended by this value, (2)
 // val has allocated enouph space
+#pragma acc update self(Node[:NLon * NLat])
 {
   for (int k = 0; idx[k] != -1; k++) {
     if (idx[k] < 0) {
@@ -466,6 +470,7 @@ int ewKernel_Query_SSH(int *idx, double *val)
 
 //================= Giving back EWH ==================
 int ewKernel_Query_EWH(cOgrd &grd) {
+  #pragma acc update self(Node[:NLon * NLat])
   grd.initialize(getLon(Imin), getLon(Imax), Imax - Imin + 1, getLat(Jmin),
                  getLat(Jmax), Jmax - Jmin + 1);
 
@@ -477,6 +482,7 @@ int ewKernel_Query_EWH(cOgrd &grd) {
 }
 
 int ewKernel_Query_EWH(int *idx, double *val) {
+  #pragma acc update self(Node[:NLon * NLat])
   for (int k = 0; idx[k] != -1; k++) {
     if (idx[k] < 0) {
       val[k] = 0.;
@@ -493,6 +499,7 @@ int ewKernel_Query_EWH(int *idx, double *val) {
 
 //================= Giving back ETA ==================
 int ewKernel_Query_ETA(cOgrd &grd) {
+  //#pragma acc update self(Node[:NLon * NLat])
   grd.initialize(getLon(Imin), getLon(Imax), Imax - Imin + 1, getLat(Jmin),
                  getLat(Jmax), Jmax - Jmin + 1);
 
@@ -504,6 +511,7 @@ int ewKernel_Query_ETA(cOgrd &grd) {
 }
 
 int ewKernel_Query_ETA(int *idx, double *val) {
+  //#pragma acc update self(Node[:NLon * NLat])
   for (int k = 0; idx[k] != -1; k++) {
     if (idx[k] < 0) {
       val[k] = 0.;
