@@ -157,7 +157,6 @@ int main(int argc, char **argv)
 
   } // main loop
   Log.print("Finishing main loop");
-  copyOut();
 
   if (POIEXIST && Par.dtOutPoi && lastPoi != Par.timeMax)
   {
