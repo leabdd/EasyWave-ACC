@@ -162,13 +162,14 @@ int ewKernel_LoadGrid(cOgrd &btm) {
       C4[j] = 1. / sqrt(Gravity * Node[ind(j, NLon)].v[iD]);
   }
 
+#pragma acc enter data copyin(R6[:NLat + 1], C1[:NLon + 1], C2[:NLat + 1], C3[:NLon + 1], C4[:NLat + 1])
+
   return 0;
 }
 
 //================= Reload kernel with new initial conditions ==================
 int ewKernel_LoadSrc(cOgrd &src) {\
 
-#pragma acc enter data copyin(Node[:NLon * NLat])
   int i, j, m;
 
   Imin = NLon;
@@ -204,12 +205,14 @@ int ewKernel_LoadSrc(cOgrd &src) {\
   Imax = My_min(Imax + 2, NLon - 1);
   Jmin = My_max(Jmin - 2, 2);
   Jmax = My_min(Jmax + 2, NLat - 1);
-  
+
+#pragma acc enter data copyin(Node[:NLon * NLat], Imin, Imax, Jmin, Jmax)
+
   return 0;
 }
 
 void update() {
-#pragma acc update device(Node[:NLon * NLat])
+#pragma acc update device(Node[:NLon * NLat], Imin, Imax, Jmin, Jmax)
   return;
 }
 
@@ -231,7 +234,7 @@ int ewKernel_Step(double mtime) {
 // sea floor topography (mass conservation)
 // #pragma acc data copy(Node[ : NLat * NLon])
 //   {
-#pragma acc parallel loop present(Node)
+#pragma acc parallel loop present(Node, R6, Imin, Imax, Jmin, Jmax)
     for (i = Imin; i <= Imax; i++) {
 #pragma acc loop independent
       for (j = Jmin; j <= Jmax; j++) {
@@ -255,71 +258,86 @@ int ewKernel_Step(double mtime) {
       }
     }
   
-
+#pragma acc wait
   // open bondary conditions
-#pragma acc parallel present(Node) async
-{
+//#pragma acc parallel present(Node, C1, C2, C3, C4) async
+//{
   if (Jmin <= 2) {
-    #pragma acc loop independent
-    for (i = 2; i <= (NLon - 1); i++) {
-      nod = &Node[ind(1, i)];
-      nod->v[iH] = sqrt(pow(nod->v[iN], 2.) +
-                        0.25 * pow((nod->v[iM] + nodL->v[iM]), 2.)) *
-                   C1[i];
-      if (nod->v[iN] > 0) nod->v[iH] = -nod->v[iH];
-    }
+    #pragma acc parallel loop present(Node, C1)
+    
+      for (i = 2; i <= (NLon - 1); i++) {
+        nod = &Node[ind(1, i)];
+        nod->v[iH] = sqrt(pow(nod->v[iN], 2.) +
+                          0.25 * pow((nod->v[iM] + nodL->v[iM]), 2.)) *
+                    C1[i];
+        if (nod->v[iN] > 0) nod->v[iH] = -nod->v[iH];
+      }
+    
   }
   if (Imin <= 2) {
-    #pragma acc loop independent
-    for (j = 2; j <= (NLat - 1); j++) {
-      nod = &Node[ind(j, 1)];
-      nod->v[iH] = sqrt(pow(nod->v[iM], 2.) +
-                        0.25 * pow((nod->v[iN] + nodD->v[iN]), 2.)) *
-                   C2[j];
-      if (nod->v[iM] > 0) nod->v[iH] = -nod->v[iH];
-    }
+    #pragma acc parallel loop present(Node, C2)
+    
+      for (j = 2; j <= (NLat - 1); j++) {
+        nod = &Node[ind(j, 1)];
+        nod->v[iH] = sqrt(pow(nod->v[iM], 2.) +
+                          0.25 * pow((nod->v[iN] + nodD->v[iN]), 2.)) *
+                    C2[j];
+        if (nod->v[iM] > 0) nod->v[iH] = -nod->v[iH];
+      }
+    
   }
   if (Jmax >= (NLat - 1)) {
-    #pragma acc loop independent
-    for (i = 2; i <= (NLon - 1); i++) {
-      nod = &Node[ind(NLat, i)];
-      nod->v[iH] = sqrt(pow(nodD->v[iN], 2.) +
-                        0.25 * pow((nod->v[iM] + nodD->v[iM]), 2.)) *
-                   C3[i];
+    #pragma acc parallel loop present(Node, C3)
+    
+      for (i = 2; i <= (NLon - 1); i++) {
+        nod = &Node[ind(NLat, i)];
+        nod->v[iH] = sqrt(pow(nodD->v[iN], 2.) +
+                          0.25 * pow((nod->v[iM] + nodD->v[iM]), 2.)) *
+                    C3[i];
+        if (nodD->v[iN] < 0) nod->v[iH] = -nod->v[iH];
+      }
+    
+  }
+  if (Imax >= (NLon - 1)) {
+    #pragma acc parallel loop present(Node, C4)
+    
+      for (j = 2; j <= (NLat - 1); j++) {
+        nod = &Node[ind(j, NLon)];
+        nod->v[iH] = sqrt(pow(nodL->v[iM], 2.) +
+                          0.25 * pow((nod->v[iN] + nodD->v[iN]), 2.)) *
+                    C4[j];
+        if (nodL->v[iM] < 0) nod->v[iH] = -nod->v[iH];
+      }
+    
+  }
+  if (Jmin <= 2) {
+    #pragma acc parallel present(Node, C1)
+    
+      nod = &Node[ind(1, 1)];
+      nod->v[iH] = sqrt(pow(nod->v[iM], 2.) + pow(nod->v[iN], 2.)) * C1[1];
+      if (nod->v[iN] > 0) nod->v[iH] = -nod->v[iH];
+      nod = &Node[ind(1, NLon)];
+      nod->v[iH] = sqrt(pow(nodL->v[iM], 2.) + pow(nod->v[iN], 2.)) * C1[NLon];
+      if (nod->v[iN] > 0) nod->v[iH] = -nod->v[iH];
+    
+  }
+  if (Jmin >= (NLat - 1)) {
+    #pragma acc parallel present(Node, C3)
+    {
+      nod = &Node[ind(NLat, 1)];
+      nod->v[iH] = sqrt(pow(nod->v[iM], 2.) + pow(nodD->v[iN], 2.)) * C3[1];
+      if (nodD->v[iN] < 0) nod->v[iH] = -nod->v[iH];
+      nod = &Node[ind(NLat, NLon)];
+      nod->v[iH] = sqrt(pow(nodL->v[iM], 2.) + pow(nodD->v[iN], 2.)) * C3[NLon];
       if (nodD->v[iN] < 0) nod->v[iH] = -nod->v[iH];
     }
   }
-  if (Imax >= (NLon - 1)) {
-    #pragma acc loop independent
-    for (j = 2; j <= (NLat - 1); j++) {
-      nod = &Node[ind(j, NLon)];
-      nod->v[iH] = sqrt(pow(nodL->v[iM], 2.) +
-                        0.25 * pow((nod->v[iN] + nodD->v[iN]), 2.)) *
-                   C4[j];
-      if (nodL->v[iM] < 0) nod->v[iH] = -nod->v[iH];
-    }
-  }
-  if (Jmin <= 2) {
-    nod = &Node[ind(1, 1)];
-    nod->v[iH] = sqrt(pow(nod->v[iM], 2.) + pow(nod->v[iN], 2.)) * C1[1];
-    if (nod->v[iN] > 0) nod->v[iH] = -nod->v[iH];
-    nod = &Node[ind(1, NLon)];
-    nod->v[iH] = sqrt(pow(nodL->v[iM], 2.) + pow(nod->v[iN], 2.)) * C1[NLon];
-    if (nod->v[iN] > 0) nod->v[iH] = -nod->v[iH];
-  }
-  if (Jmin >= (NLat - 1)) {
-    nod = &Node[ind(NLat, 1)];
-    nod->v[iH] = sqrt(pow(nod->v[iM], 2.) + pow(nodD->v[iN], 2.)) * C3[1];
-    if (nodD->v[iN] < 0) nod->v[iH] = -nod->v[iH];
-    nod = &Node[ind(NLat, NLon)];
-    nod->v[iH] = sqrt(pow(nodL->v[iM], 2.) + pow(nodD->v[iN], 2.)) * C3[NLon];
-    if (nodD->v[iN] < 0) nod->v[iH] = -nod->v[iH];
-  }
-}
+//}
+//#pragma acc wait
 #pragma acc wait
 // moment conservation
 
-#pragma acc parallel loop present(Node)
+#pragma acc parallel loop present(Node, Imin, Imax, Jmin, Jmax)
     for (i = Imin; i <= Imax; i++) {
 #pragma acc loop independent
       for (j = Jmin; j <= Jmax; j++) {
@@ -335,109 +353,130 @@ int ewKernel_Step(double mtime) {
           nod->v[iN] = nod->v[iN] - nod->v[iR4] * (nodU->v[iH] - nod->v[iH]);
       }
     }
-
-#pragma acc parallel present(Node) async
-{
+#pragma acc wait
+//#pragma acc parallel present(Node)
+//{
   // open boundaries
   if (Jmin <= 2) {
-    #pragma acc loop independent
+    #pragma acc parallel loop present(Node)
     for (i = 1; i <= (NLon - 1); i++) {
       nod = &Node[ind(1, i)];
       nod->v[iM] = nod->v[iM] - nod->v[iR2] * (nodR->v[iH] - nod->v[iH]);
     }
   }
   if (Imin <= 2) {
-    #pragma acc loop independent
+    #pragma acc parallel loop present(Node)
     for (j = 1; j <= NLat; j++) {
       nod = &Node[ind(j, 1)];
       nod->v[iM] = nod->v[iM] - nod->v[iR2] * (nodR->v[iH] - nod->v[iH]);
     }
   }
   if (Jmax >= (NLat - 1)) {
-    #pragma acc loop independent
+    #pragma acc parallel loop present(Node)
     for (i = 1; i <= (NLon - 1); i++) {
       nod = &Node[ind(NLat, i)];
       nod->v[iM] = nod->v[iM] - nod->v[iR2] * (nodR->v[iH] - nod->v[iH]);
     }
   }
   if (Imin <= 2) {
-    #pragma acc loop independent
+    #pragma acc parallel loop present(Node)
     for (j = 1; j <= (NLat - 1); j++) {
       nod = &Node[ind(j, 1)];
       nod->v[iN] = nod->v[iN] - nod->v[iR4] * (nodU->v[iH] - nod->v[iH]);
     }
   }
   if (Jmin <= 2) {
-    #pragma acc loop independent
+    #pragma acc parallel loop present(Node)
     for (i = 1; i <= NLon; i++) {
       nod = &Node[ind(1, i)];
       nod->v[iN] = nod->v[iN] - nod->v[iR4] * (nodU->v[iH] - nod->v[iH]);
     }
   }
   if (Imax >= (NLon - 1)) {
-    #pragma acc loop independent
+    #pragma acc parallel loop present(Node)
     for (j = 1; j <= (NLat - 1); j++) {
       nod = &Node[ind(j, NLon)];
       nod->v[iN] = nod->v[iN] - nod->v[iR4] * (nodU->v[iH] - nod->v[iH]);
     }
   }
-
+#pragma acc wait
   // calculation area for the next step
   if (Imin > 2) {
-    for (enlarge = 0, j = Jmin; j <= Jmax; j++) {
-      if (fabs(Node[ind(j, Imin + 2)].v[iH]) > local_clipThreshold) {
-        enlarge = 1;
-        break;
+    int Imin_enlarge = 0;
+    #pragma acc parallel loop present(Node) private(Imin_enlarge)
+    for (j = Jmin; j <= Jmax; j++) {
+      if (fabs(Node[ind(j, Imin + 2)].v[iH]) <= local_clipThreshold) {
+        continue;
       }
+      Imin_enlarge = 1;
     }
-    if (enlarge) {
+    if (Imin_enlarge) {
+      #pragma acc parallel reduction(+:Imin)
+      {
       Imin--;
       if (Imin < 2) Imin = 2;
+      }
     }
   }
   if (Imax < (NLon - 1)) {
-    for (enlarge = 0, j = Jmin; j <= Jmax; j++) {
-      if (fabs(Node[ind(j, Imax - 2)].v[iH]) > local_clipThreshold) {
-        enlarge = 1;
-        break;
+    int Imax_enlarge = 0;
+    #pragma acc parallel loop present(Node) private(Imax_enlarge)
+    for (j = Jmin; j <= Jmax; j++) {
+      if (fabs(Node[ind(j, Imax - 2)].v[iH]) <= local_clipThreshold) {
+        Imax_enlarge = 1;
       }
+      continue;
     }
-    if (enlarge) {
-      Imax++;
-      if (Imax > (NLon - 1)) Imax = NLon - 1;
+    if (Imax_enlarge) {
+      #pragma acc parallel reduction(+:Imax)
+      {
+        Imax++;
+        if (Imax > (NLon - 1)) Imax = NLon - 1;
+      }
     }
   }
   if (Jmin > 2) {
-    for (enlarge = 0, i = Imin; i <= Imax; i++) {
-      if (fabs(Node[ind(Jmin + 2, i)].v[iH]) > local_clipThreshold) {
-        enlarge = 1;
-        break;
+    int Jmin_enlarge = 0;
+    #pragma acc parallel loop present(Node) private(Jmin_enlarge)
+    for (i = Imin; i <= Imax; i++) {
+      if (fabs(Node[ind(Jmin + 2, i)].v[iH]) <= local_clipThreshold) {
+        Jmin_enlarge = 1;
       }
+      continue;
     }
-    if (enlarge) {
-      Jmin--;
-      if (Jmin < 2) Jmin = 2;
+    if (Jmin_enlarge) {
+      #pragma acc parallel reduction(+:Jmin)
+      {
+        Jmin--;
+        if (Jmin < 2) Jmin = 2;
+      }
     }
   }
   if (Jmax < (NLat - 1)) {
-    for (enlarge = 0, i = Imin; i <= Imax; i++) {
-      if (fabs(Node[ind(Jmax - 2, i)].v[iH]) > local_clipThreshold) {
-        enlarge = 1;
-        break;
+    int Jmax_enlarge = 0;
+    #pragma acc parallel loop present(Node) private(Jmax_enlarge)
+    for (i = Imin; i <= Imax; i++) {
+      if (fabs(Node[ind(Jmax - 2, i)].v[iH]) <= local_clipThreshold) {
+        Jmax_enlarge = 1;
       }
+      continue;
     }
-    if (enlarge) {
-      Jmax++;
-      if (Jmax > (NLat - 1)) Jmax = NLat - 1;
+    if (Jmax_enlarge) {
+      #pragma acc parallel reduction(+:Jmax)
+      {
+        Jmax++;
+        if (Jmax > (NLat - 1)) Jmax = NLat - 1;
+      }
+      
     }
   }
-}
+//}
 #pragma acc wait
   return 0;
 }
 //================= Giving back SSH ==================
 int ewKernel_Query_SSH(cOgrd &grd) {
-  #pragma acc update self(Node[:NLon * NLat])
+  #pragma acc update self(Node[:NLon * NLat], Imin, Imax, Jmin, Jmax)
   grd.initialize(getLon(Imin), getLon(Imax), Imax - Imin + 1, getLat(Jmin),
                  getLat(Jmax), Jmax - Jmin + 1);
 
@@ -470,7 +509,7 @@ int ewKernel_Query_SSH(int *idx, double *val)
 
 //================= Giving back EWH ==================
 int ewKernel_Query_EWH(cOgrd &grd) {
-  #pragma acc update self(Node[:NLon * NLat])
+  #pragma acc update self(Node[:NLon * NLat], Imin, Imax, Jmin, Jmax)
   grd.initialize(getLon(Imin), getLon(Imax), Imax - Imin + 1, getLat(Jmin),
                  getLat(Jmax), Jmax - Jmin + 1);
 
@@ -499,7 +538,7 @@ int ewKernel_Query_EWH(int *idx, double *val) {
 
 //================= Giving back ETA ==================
 int ewKernel_Query_ETA(cOgrd &grd) {
-  //#pragma acc update self(Node[:NLon * NLat])
+  #pragma acc update self(Node[:NLon * NLat], Imin, Imax, Jmin, Jmax)
   grd.initialize(getLon(Imin), getLon(Imax), Imax - Imin + 1, getLat(Jmin),
                  getLat(Jmax), Jmax - Jmin + 1);
 
@@ -511,7 +550,7 @@ int ewKernel_Query_ETA(cOgrd &grd) {
 }
 
 int ewKernel_Query_ETA(int *idx, double *val) {
-  //#pragma acc update self(Node[:NLon * NLat])
+  #pragma acc update self(Node[:NLon * NLat])
   for (int k = 0; idx[k] != -1; k++) {
     if (idx[k] < 0) {
       val[k] = 0.;
