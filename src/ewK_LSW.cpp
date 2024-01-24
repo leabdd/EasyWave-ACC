@@ -232,9 +232,9 @@ int ewKernel_Step(double mtime) {
   double local_arrivalThreshold = Par.sshArrivalThreshold;
 
 // sea floor topography (mass conservation)
-#pragma acc parallel loop present(Node, R6, Imin, Imax, Jmin, Jmax)
+#pragma acc parallel loop collapse(2) present(Node, R6, Imin, Imax, Jmin, Jmax)
     for (i = Imin; i <= Imax; i++) {
-#pragma acc loop independent
+//#pragma acc loop independent
       for (j = Jmin; j <= Jmax; j++) {
         nod = &Node[ind(j, i)];
 
@@ -332,9 +332,9 @@ int ewKernel_Step(double mtime) {
 
 // moment conservation
 
-#pragma acc parallel loop present(Node, Imin, Imax, Jmin, Jmax)
+#pragma acc parallel loop collapse(2) present(Node, Imin, Imax, Jmin, Jmax)
     for (i = Imin; i <= Imax; i++) {
-#pragma acc loop independent
+//#pragma acc loop independent
       for (j = Jmin; j <= Jmax; j++) {
         nod = &Node[ind(j, i)];
 
@@ -399,13 +399,14 @@ int ewKernel_Step(double mtime) {
 
   if (Imin > 2) {
     bool Imin_enlarge = false;
-    #pragma acc parallel loop present(Node) reduction(max:Imin_enlarge)
+    #pragma acc parallel loop present(Node) reduction(max:Imin_enlarge) async(1)
     for (j = Jmin; j <= Jmax; j++) {
       if (fabs(Node[ind(j, Imin + 2)].v[iH]) <= local_clipThreshold) {
         continue;
       }
       Imin_enlarge = true;
     }
+    #pragma acc wait(1)
     if (Imin_enlarge) {
       Imin--;
       if (Imin < 2) Imin = 2;
@@ -414,14 +415,16 @@ int ewKernel_Step(double mtime) {
   }
   if (Imax < (NLon - 1)) {
     bool Imax_enlarge = false;
-    #pragma acc parallel loop present(Node) reduction(max:Imax_enlarge)
+    #pragma acc parallel loop present(Node) reduction(max:Imax_enlarge) async(2)
     for (j = Jmin; j <= Jmax; j++) {
       if (fabs(Node[ind(j, Imax - 2)].v[iH]) <= local_clipThreshold) {
         Imax_enlarge = true;
       }
       continue;
     }
+    #pragma acc wait(2)
     if (Imax_enlarge) {
+      
       Imax++;
       if (Imax > (NLon - 1)) Imax = NLon - 1;
       #pragma acc update device(Imax)
@@ -429,13 +432,14 @@ int ewKernel_Step(double mtime) {
   }
   if (Jmin > 2) {
     bool Jmin_enlarge = false;
-    #pragma acc parallel loop present(Node) reduction(max:Jmin_enlarge)
+    #pragma acc parallel loop present(Node) reduction(max:Jmin_enlarge) async(3)
     for (i = Imin; i <= Imax; i++) {
       if (fabs(Node[ind(Jmin + 2, i)].v[iH]) <= local_clipThreshold) {
         Jmin_enlarge = true;
       }
       continue;
     }
+    #pragma acc wait(3)
     if (Jmin_enlarge) {
       Jmin--;
       if (Jmin < 2) Jmin = 2;
@@ -444,19 +448,21 @@ int ewKernel_Step(double mtime) {
   }
   if (Jmax < (NLat - 1)) {
     bool Jmax_enlarge = false;
-    #pragma acc parallel loop present(Node) reduction(max:Jmax_enlarge)
+    #pragma acc parallel loop present(Node) reduction(max:Jmax_enlarge) async(4)
     for (i = Imin; i <= Imax; i++) {
       if (fabs(Node[ind(Jmax - 2, i)].v[iH]) <= local_clipThreshold) {
         Jmax_enlarge = true;
       }
       continue;
     }
+    #pragma acc wait(4)
     if (Jmax_enlarge) {
       Jmax++;
       if (Jmax > (NLat - 1)) Jmax = NLat - 1;
       #pragma acc update device(Jmax)  
     }
   }
+  #pragma acc wait
   return 0;
 }
 //================= Giving back SSH ==================
