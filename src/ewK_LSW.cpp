@@ -206,13 +206,13 @@ int ewKernel_LoadSrc(cOgrd &src) {\
   Jmin = My_max(Jmin - 2, 2);
   Jmax = My_min(Jmax + 2, NLat - 1);
 
-#pragma acc enter data copyin(Node[:NLon * NLat], Imin, Imax, Jmin, Jmax)
+#pragma acc enter data copyin(Node[:NLon * NLat])
 
   return 0;
 }
 
 void update() {
-#pragma acc update device(Node[:NLon * NLat], Imin, Imax, Jmin, Jmax)
+#pragma acc update device(Node[:NLon * NLat])
   return;
 }
 
@@ -227,6 +227,11 @@ int ewKernel_Step(double mtime) {
   int i, j;
   real absH;
   struct GRIDNODE *nod;
+
+  bool Imin_enlarge = false;
+  bool Imax_enlarge = false;
+  bool Jmin_enlarge = false;
+  bool Jmax_enlarge = false;
 
   double local_clipThreshold = Par.sshClipThreshold;
   double local_arrivalThreshold = Par.sshArrivalThreshold;
@@ -266,7 +271,7 @@ int ewKernel_Step(double mtime) {
   }
 #pragma acc wait */
 
-#pragma acc parallel loop collapse(2) present(Node, R6, Imin, Imax, Jmin, Jmax)
+#pragma acc parallel loop collapse(2) present(Node, R6)
 
   for (i = Imin; i <= Imax; i++) {
     for (j = Jmin; j <= Jmax; j++) {
@@ -289,10 +294,11 @@ int ewKernel_Step(double mtime) {
         nod->v[iTime] = (real)mtime;
     }
   } 
+
   // open bondary conditions
 
   if (Jmin <= 2) {
-    #pragma acc parallel loop present(Node, C1) async(1)
+    #pragma acc parallel loop present(Node, C1) async
     
       for (i = 2; i <= (NLon - 1); i++) {
         nod = &Node[ind(1, i)];
@@ -304,7 +310,7 @@ int ewKernel_Step(double mtime) {
     
   }
   if (Imin <= 2) {
-    #pragma acc parallel loop present(Node, C2) async(2)
+    #pragma acc parallel loop present(Node, C2) async
     
       for (j = 2; j <= (NLat - 1); j++) {
         nod = &Node[ind(j, 1)];
@@ -316,7 +322,7 @@ int ewKernel_Step(double mtime) {
     
   }
   if (Jmax >= (NLat - 1)) {
-    #pragma acc parallel loop present(Node, C3) async(3)
+    #pragma acc parallel loop present(Node, C3) async
     
       for (i = 2; i <= (NLon - 1); i++) {
         nod = &Node[ind(NLat, i)];
@@ -328,7 +334,7 @@ int ewKernel_Step(double mtime) {
     
   }
   if (Imax >= (NLon - 1)) {
-    #pragma acc parallel loop present(Node, C4) async(4)
+    #pragma acc parallel loop present(Node, C4) async
     
       for (j = 2; j <= (NLat - 1); j++) {
         nod = &Node[ind(j, NLon)];
@@ -340,7 +346,7 @@ int ewKernel_Step(double mtime) {
     
   }
   if (Jmin <= 2) {
-    #pragma acc parallel present(Node, C1) async(5)
+    #pragma acc parallel present(Node, C1) async
     
       nod = &Node[ind(1, 1)];
       nod->v[iH] = sqrt(pow(nod->v[iM], 2.) + pow(nod->v[iN], 2.)) * C1[1];
@@ -351,7 +357,7 @@ int ewKernel_Step(double mtime) {
     
   }
   if (Jmin >= (NLat - 1)) {
-    #pragma acc parallel present(Node, C3) async(6)
+    #pragma acc parallel present(Node, C3) async
     {
       nod = &Node[ind(NLat, 1)];
       nod->v[iH] = sqrt(pow(nod->v[iM], 2.) + pow(nodD->v[iN], 2.)) * C3[1];
@@ -387,7 +393,7 @@ int ewKernel_Step(double mtime) {
   }
   #pragma acc wait */
 
-#pragma acc parallel loop collapse(2) present(Node, Imin, Imax, Jmin, Jmax)
+#pragma acc parallel loop collapse(2) present(Node)
     for (i = Imin; i <= Imax; i++) {
       for (j = Jmin; j <= Jmax; j++) {
         nod = &Node[ind(j, i)];
@@ -403,45 +409,47 @@ int ewKernel_Step(double mtime) {
       }
     } 
 
+#pragma acc wait
+
   // open boundaries
 
   if (Jmin <= 2) {
-    #pragma acc parallel loop present(Node) async(1)
+    #pragma acc parallel loop present(Node) async
     for (i = 1; i <= (NLon - 1); i++) {
       nod = &Node[ind(1, i)];
       nod->v[iM] = nod->v[iM] - nod->v[iR2] * (nodR->v[iH] - nod->v[iH]);
     }
   }
   if (Imin <= 2) {
-    #pragma acc parallel loop present(Node) async(2)
+    #pragma acc parallel loop present(Node) async
     for (j = 1; j <= NLat; j++) {
       nod = &Node[ind(j, 1)];
       nod->v[iM] = nod->v[iM] - nod->v[iR2] * (nodR->v[iH] - nod->v[iH]);
     }
   }
   if (Jmax >= (NLat - 1)) {
-    #pragma acc parallel loop present(Node) async(3)
+    #pragma acc parallel loop present(Node) async
     for (i = 1; i <= (NLon - 1); i++) {
       nod = &Node[ind(NLat, i)];
       nod->v[iM] = nod->v[iM] - nod->v[iR2] * (nodR->v[iH] - nod->v[iH]);
     }
   }
   if (Imin <= 2) {
-    #pragma acc parallel loop present(Node) async(4)
+    #pragma acc parallel loop present(Node) async
     for (j = 1; j <= (NLat - 1); j++) {
       nod = &Node[ind(j, 1)];
       nod->v[iN] = nod->v[iN] - nod->v[iR4] * (nodU->v[iH] - nod->v[iH]);
     }
   }
   if (Jmin <= 2) {
-    #pragma acc parallel loop present(Node) async(5)
+    #pragma acc parallel loop present(Node) async
     for (i = 1; i <= NLon; i++) {
       nod = &Node[ind(1, i)];
       nod->v[iN] = nod->v[iN] - nod->v[iR4] * (nodU->v[iH] - nod->v[iH]);
     }
   }
   if (Imax >= (NLon - 1)) {
-    #pragma acc parallel loop present(Node) async(6)
+    #pragma acc parallel loop present(Node) async
     for (j = 1; j <= (NLat - 1); j++) {
       nod = &Node[ind(j, NLon)];
       nod->v[iN] = nod->v[iN] - nod->v[iR4] * (nodU->v[iH] - nod->v[iH]);
@@ -451,9 +459,8 @@ int ewKernel_Step(double mtime) {
 
   // calculation area for the next step
 
-  if (Imin > 2) {
-    bool Imin_enlarge = false;
-    #pragma acc parallel loop present(Node) reduction(max:Imin_enlarge) async(1)
+/*   if (Imin > 2) {
+    #pragma acc parallel loop present(Node) copy(Imin_enlarge) reduction(max:Imin_enlarge) async(1)
     for (j = Jmin; j <= Jmax; j++) {
       if (fabs(Node[ind(j, Imin + 2)].v[iH]) <= local_clipThreshold) {
         continue;
@@ -464,12 +471,11 @@ int ewKernel_Step(double mtime) {
     if (Imin_enlarge) {
       Imin--;
       if (Imin < 2) Imin = 2;
-      #pragma acc update device(Imin) async(1)
+      //#pragma acc update device(Imin) async(1)
     }
   }
   if (Imax < (NLon - 1)) {
-    bool Imax_enlarge = false;
-    #pragma acc parallel loop present(Node) reduction(max:Imax_enlarge) async(2)
+    #pragma acc parallel loop present(Node) copy(Imax_enlarge) reduction(max:Imax_enlarge) async(2)
     for (j = Jmin; j <= Jmax; j++) {
       if (fabs(Node[ind(j, Imax - 2)].v[iH]) <= local_clipThreshold) {
         continue;
@@ -478,15 +484,13 @@ int ewKernel_Step(double mtime) {
     }
     #pragma acc wait(2)
     if (Imax_enlarge) {
-      
       Imax++;
       if (Imax > (NLon - 1)) Imax = NLon - 1;
-      #pragma acc update device(Imax) async(2)
+      //#pragma acc update device(Imax) async(2)
     }
   }
   if (Jmin > 2) {
-    bool Jmin_enlarge = false;
-    #pragma acc parallel loop present(Node) reduction(max:Jmin_enlarge) async(3)
+    #pragma acc parallel loop present(Node) copy(Jmin_enlarge) reduction(max:Jmin_enlarge) async(3)
     for (i = Imin; i <= Imax; i++) {
       if (fabs(Node[ind(Jmin + 2, i)].v[iH]) <= local_clipThreshold) {
         continue;
@@ -497,12 +501,11 @@ int ewKernel_Step(double mtime) {
     if (Jmin_enlarge) {
       Jmin--;
       if (Jmin < 2) Jmin = 2;
-      #pragma acc update device(Jmin) async(3)
+      //#pragma acc update device(Jmin) async(3)
     }
   }
   if (Jmax < (NLat - 1)) {
-    bool Jmax_enlarge = false;
-    #pragma acc parallel loop present(Node) reduction(max:Jmax_enlarge) async(4)
+    #pragma acc parallel loop present(Node) copy(Jmax_enlarge) reduction(max:Jmax_enlarge) async(4)
     for (i = Imin; i <= Imax; i++) {
       if (fabs(Node[ind(Jmax - 2, i)].v[iH]) <= local_clipThreshold) {
         continue;
@@ -513,15 +516,77 @@ int ewKernel_Step(double mtime) {
     if (Jmax_enlarge) {
       Jmax++;
       if (Jmax > (NLat - 1)) Jmax = NLat - 1;
-      #pragma acc update device(Jmax) async(4)
+      //#pragma acc update device(Jmax) async(4)
     }
   }
+  #pragma acc wait  */
+
+  if (Imin > 2) {
+  // das dann als Kernel auf der GPU
+  #pragma acc parallel loop present(Node) reduction(max : Imin_enlarge) async
+    for (j = Jmin; j <= Jmax; j++) {
+      if (fabs(Node[ind(j, Imin + 2)].v[iH]) > local_clipThreshold) {
+        Imin_enlarge = true;
+      }
+    }
+  }
+
+  if (Imax < (NLon - 1)) {
+  #pragma acc parallel loop present(Node) reduction(max : Imax_enlarge) async
+    for (j = Jmin; j <= Jmax; j++) {
+      if (fabs(Node[ind(j, Imax - 2)].v[iH]) > local_clipThreshold) {
+        Imax_enlarge = true;
+      }
+    }
+  }
+
+  if (Jmin > 2) {
+  #pragma acc parallel loop present(Node) reduction(max : Jmin_enlarge) async
+    for (i = Imin; i <= Imax; i++) {
+      if (fabs(Node[ind(Jmin + 2, i)].v[iH]) > local_clipThreshold) {
+          Jmin_enlarge = true;
+      }
+    }
+  }
+
+  if (Jmax < (NLat - 1)) {
+  #pragma acc parallel loop present(Node) reduction(max : Jmax_enlarge) async
+    for (i = Imin; i <= Imax; i++) {
+      if (fabs(Node[ind(Jmax - 2, i)].v[iH]) > local_clipThreshold) {
+        Jmax_enlarge = true;
+      }
+      
+    }
+  }
+
   #pragma acc wait
+
+  // wieder auf der CPU
+  if (Imin_enlarge) {
+    Imin--;
+    if (Imin < 2) Imin = 2;
+  }
+
+  if (Imax_enlarge) {
+    Imax++;
+    if (Imax > (NLon - 1)) Imax = NLon - 1;
+  }
+
+  if (Jmin_enlarge) {
+    Jmin--;
+    if (Jmin < 2) Jmin = 2;
+  }
+
+  if (Jmax_enlarge) {
+    Jmax++;
+    if (Jmax > (NLat - 1)) Jmax = NLat - 1;
+  }
+
   return 0;
 }
 //================= Giving back SSH ==================
 int ewKernel_Query_SSH(cOgrd &grd) {
-  #pragma acc update self(Node[:NLon * NLat], Imin, Imax, Jmin, Jmax)
+  #pragma acc update self(Node[:NLon * NLat])
   grd.initialize(getLon(Imin), getLon(Imax), Imax - Imin + 1, getLat(Jmin),
                  getLat(Jmax), Jmax - Jmin + 1);
 
@@ -554,7 +619,7 @@ int ewKernel_Query_SSH(int *idx, double *val)
 
 //================= Giving back EWH ==================
 int ewKernel_Query_EWH(cOgrd &grd) {
-  #pragma acc update self(Node[:NLon * NLat], Imin, Imax, Jmin, Jmax)
+  #pragma acc update self(Node[:NLon * NLat])
   grd.initialize(getLon(Imin), getLon(Imax), Imax - Imin + 1, getLat(Jmin),
                  getLat(Jmax), Jmax - Jmin + 1);
 
@@ -583,7 +648,6 @@ int ewKernel_Query_EWH(int *idx, double *val) {
 
 //================= Giving back ETA ==================
 int ewKernel_Query_ETA(cOgrd &grd) {
-  #pragma acc update self(Node[:NLon * NLat], Imin, Imax, Jmin, Jmax)
   grd.initialize(getLon(Imin), getLon(Imax), Imax - Imin + 1, getLat(Jmin),
                  getLat(Jmax), Jmax - Jmin + 1);
 
@@ -595,7 +659,6 @@ int ewKernel_Query_ETA(cOgrd &grd) {
 }
 
 int ewKernel_Query_ETA(int *idx, double *val) {
-  #pragma acc update self(Node[:NLon * NLat])
   for (int k = 0; idx[k] != -1; k++) {
     if (idx[k] < 0) {
       val[k] = 0.;
