@@ -1,7 +1,7 @@
 CC = g++
 NVC = nvc++
-CFLAGS = -O0 -g 
-ACCFLAGS = -acc -Minfo=accel
+CFLAGS = -O3 -march=native
+ACCFLAGS = -acc -Minfo=accel -fast
 ACC_P4 = -gpu=cc61
 ACC_A2 = -gpu=cc86
 
