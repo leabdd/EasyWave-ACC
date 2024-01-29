@@ -399,7 +399,6 @@ int ewKernel_Step(double mtime) {
   // calculation area for the next step
 #ifdef _OPENACC
   if (Imin > 2) {
-  // das dann als Kernel auf der GPU
   #pragma acc parallel loop present(Node) reduction(max : Imin_enlarge) async
     for (j = Jmin; j <= Jmax; j++) {
       if (fabs(Node[ind(j, Imin + 2)].v[iH]) > local_clipThreshold) {
@@ -438,7 +437,6 @@ int ewKernel_Step(double mtime) {
 
   #pragma acc wait
 
-  // wieder auf der CPU
   if (Imin_enlarge) {
     Imin--;
     if (Imin < 2) Imin = 2;
