@@ -126,10 +126,6 @@ int main( int argc, char **argv )
   int loop;
   double simtime, lastPoi(-Par.dtOutPoi), lastScrn(-Par.dtOutScrn), lastGrid(-Par.dtOutGrid), lastDump(0);
 
-  #ifdef _OPENACC
-  update();
-  #endif
-
   for (simtime = 0., loop = 1; simtime <= Par.timeMax; loop++, simtime += Par.timestep)
   {
 
