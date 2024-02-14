@@ -60,7 +60,6 @@ int ewSource(cOgrd &btm, cOgrd &src);
 void ewKernel_Reset();
 int ewKernel_LoadGrid(cOgrd &btm);
 int ewKernel_LoadSrc(cOgrd &src);
-void update();
 int ewKernel_Step(double mtime);
 int ewKernel_Query_SSH(cOgrd &grd);
 int ewKernel_Query_SSH(int *idx, double *val);
