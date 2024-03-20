@@ -73,49 +73,65 @@ int main( int argc, char **argv )
   Log.start( "easywave.log" ); Log.timestamp_disable();
 
   // Log command line
-  sprintf( buf, "Command line: " ); for( argn=1; argn<argc; argn++ ) { strcat( buf, " " ); strcat( buf, argv[argn] ); }
-  Log.print( "%s", buf );
+  sprintf(buf, "Command line: ");
+  for (argn = 1; argn < argc; argn++)
+  {
+    strcat(buf, " ");
+    strcat(buf, argv[argn]);
+  }
+  Log.print("%s", buf);
 
   // Read EW-params: default values may be overriden from the command line
-  ierr = ewParams( argc, argv ); if(ierr) return commandLineHelp();
+  ierr = ewParams(argc, argv);
+  if (ierr)
+    return commandLineHelp();
 
   // Read and pre-process bathymetry
-  Log.print( "Loading bathymetry from %s", Par.fileBathymetry );
-  ierr = ewBathymetry( btm ); if(ierr) return ierr;
+  Log.print("Loading bathymetry from %s", Par.fileBathymetry);
+  ierr = ewBathymetry(btm);
+  if (ierr)
+    return ierr;
 
   // Load TS POIs -- e.g., buoys, tide gauges
-  if( Par.filePoi ) {
-    Log.print( "Loading POIs from %s", Par.filePoi );
-    int nOut = Par.dtOutPoi > 0 ? (int)(1.5*Par.timeMax/Par.dtOutPoi) : 0;    // timesteps for POI ssh output, esimated with buffer
-    ierr = poi.load( Par.filePoi, btm, nOut ); if(ierr) return ierr;
-    sshPoi = new double [poi.nPos];  // array to store ssh-snapshots on Pois
+  if (Par.filePoi)
+  {
+    Log.print("Loading POIs from %s", Par.filePoi);
+    int nOut = Par.dtOutPoi > 0 ? (int)(1.5 * Par.timeMax / Par.dtOutPoi) : 0; // timesteps for POI ssh output, esimated with buffer
+    ierr = poi.load(Par.filePoi, btm, nOut);
+    if (ierr)
+      return ierr;
+    sshPoi = new double[poi.nPos]; // array to store ssh-snapshots on Pois
   }
 
   // Load kernel with bathymetry
-  ewKernel_LoadGrid( btm );
+  ewKernel_LoadGrid(btm);
 
   // Load instance source
-  Log.print( "Reading instant source from %s", Par.fileSource );
-  ierr = ewSource( btm, src ); if(ierr) return ierr;
+  Log.print("Reading instant source from %s", Par.fileSource);
+  ierr = ewSource(btm, src);
+  if (ierr)
+    return ierr;
 
   // Load kernel with initial conditions
-  ewKernel_LoadSrc( src );
+  ewKernel_LoadSrc(src);
 
   // Log model parameters
   ewLogParams();
 
   // MAIN TIME LOOP
   Log.print("\nStarting main loop...");
-  if( Par.dtOutScrn ) printf( "Step   Model time  Elapsed,sec\n" );
+  if (Par.dtOutScrn)
+    printf("Step   Model time  Elapsed,sec\n");
 
   int loop;
-  double simtime,lastPoi(-Par.dtOutPoi),lastScrn(-Par.dtOutScrn),lastGrid(-Par.dtOutGrid),lastDump(0);
-  for( simtime=0.,loop=1; simtime<=Par.timeMax; loop++,simtime+=Par.timestep ) {
+  double simtime, lastPoi(-Par.dtOutPoi), lastScrn(-Par.dtOutScrn), lastGrid(-Par.dtOutGrid), lastDump(0);
+  
+  for (simtime = 0., loop = 1; simtime <= Par.timeMax; loop++, simtime += Par.timestep)
+  {
 
-    // double elapsed = ((double)clock())/CLOCKS_PER_SEC;
-    
     step = omp_get_wtime();
     double elapsed = step - start;
+
 
     // Report progress to standard output
     if( Par.dtOutScrn && ((simtime-lastScrn) >= Par.dtOutScrn) ) {
@@ -172,3 +188,4 @@ int main( int argc, char **argv )
 
   return 0;
 }
+

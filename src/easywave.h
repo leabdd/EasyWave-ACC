@@ -2,11 +2,11 @@
 #include "cOgrd.h"
 
 // Boundary conditions
-#define BC_RADIATION  -100000.
+#define BC_RADIATION -100000.
 #define BC_REFLECTION -10000.
 
-
-struct EWPARAMS {
+struct EWPARAMS
+{
   char *modelName;
   char *fileBathymetry;
   char *fileSource;
@@ -51,20 +51,19 @@ struct EWPARAMS {
 
 extern struct EWPARAMS Par;
 
-
-int ewParams( int argc, char **argv );
+int ewParams(int argc, char **argv);
 void ewLogParams(void);
-int ewBathymetry( cOgrd& btm );
-int ewSource( cOgrd& btm, cOgrd& src );
+int ewBathymetry(cOgrd &btm);
+int ewSource(cOgrd &btm, cOgrd &src);
 
 // Kernel interaction functions
 void ewKernel_Reset();
-int ewKernel_LoadGrid( cOgrd& btm );
-int ewKernel_LoadSrc( cOgrd& src );
-int ewKernel_Step( double mtime );
-int ewKernel_Query_SSH( cOgrd& grd );
-int ewKernel_Query_SSH( int *idx, double *val );
-int ewKernel_Query_EWH( cOgrd& grd );
-int ewKernel_Query_EWH( int *idx, double *val );
-int ewKernel_Query_ETA( cOgrd& grd );
-int ewKernel_Query_ETA( int *idx, double *val );
+int ewKernel_LoadGrid(cOgrd &btm);
+int ewKernel_LoadSrc(cOgrd &src);
+int ewKernel_Step(double mtime);
+int ewKernel_Query_SSH(cOgrd &grd);
+int ewKernel_Query_SSH(int *idx, double *val);
+int ewKernel_Query_EWH(cOgrd &grd);
+int ewKernel_Query_EWH(int *idx, double *val);
+int ewKernel_Query_ETA(cOgrd &grd);
+int ewKernel_Query_ETA(int *idx, double *val);
