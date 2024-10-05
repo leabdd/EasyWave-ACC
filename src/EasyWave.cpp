@@ -1,5 +1,8 @@
 #define HEADER "\neasyWave ver.2023-11-10\n"
 
+
+#include "naaice/naaice_ap2.h"
+
 #include <stdio.h>
 #include <time.h>
 #include "utilits.h"
@@ -23,6 +26,9 @@ double get_wall_time(){
 #ifndef _OPENMP
 #define omp_get_wtime() get_wall_time()
 #endif
+
+#define LOCAL_IP 10.3.10.41
+#define REMOTE_IP 10.3.10.42
 
 struct EWPARAMS Par;   // Control parameters for the run
 
@@ -117,6 +123,33 @@ int main( int argc, char **argv )
 
   // Log model parameters
   ewLogParams();
+  double simtime;
+
+  struct naa_param_t input_param[] = {
+  // All necessary input params for NAA
+    {&src, sizeof(cOgrd)},
+    {&btm, sizeof(cOgrd)},
+    {&Par, sizeof(EWPARAMS)},
+    {&simtime, sizeof(double)}
+  };
+  struct naa_param_t output_param[] = {
+    // All necessary output params for NAA
+    {&Par, sizeof(EWPARAMS)}
+  };
+
+  // Setting up NAA 
+    struct naa_handle *handle = (naa_handle *)calloc(1, sizeof(struct naa_handle));
+  if (!handle)
+  {
+    fprintf(stderr, "Failed to create naa handle. Exiting.\n");
+    return -1;
+  }
+
+  if (naa_create(1, input_param, 4, output_param, 2, handle))
+  {
+    fprintf(stderr, "Error durning naa_create. Exiting.\n");
+    return -1;
+  };
 
   // MAIN TIME LOOP
   Log.print("\nStarting main loop...");
@@ -124,7 +157,7 @@ int main( int argc, char **argv )
     printf("Step   Model time  Elapsed,sec\n");
 
   int loop;
-  double simtime, lastPoi(-Par.dtOutPoi), lastScrn(-Par.dtOutScrn), lastGrid(-Par.dtOutGrid), lastDump(0);
+  double /* simtime, */ lastPoi(-Par.dtOutPoi), lastScrn(-Par.dtOutScrn), lastGrid(-Par.dtOutGrid), lastDump(0);
   
   for (simtime = 0., loop = 1; simtime <= Par.timeMax; loop++, simtime += Par.timestep)
   {
@@ -132,14 +165,24 @@ int main( int argc, char **argv )
     step = omp_get_wtime();
     double elapsed = step - start;
 
-
     // Report progress to standard output
     if( Par.dtOutScrn && ((simtime-lastScrn) >= Par.dtOutScrn) ) {
       printf( "%4d    %s    %6.1f\n", loop, utlFormatElapsedTime(simtime), elapsed );
       lastScrn = simtime;
     }
 
-    ewKernel_Step( simtime );
+    // ewKernel_Step( simtime );
+    if (naa_invoke(handle))
+    {
+      fprintf(stderr, "Error durning naa_invoke. Exiting.\n");
+      return -1;
+    }
+    struct naa_status status;
+    if (naa_wait(handle, &status))
+    {
+      fprintf(stderr, "Error occurred during naa_wait. Exiting.\n");
+      return -1;
+    }
 
     // 2D output
     if( Par.dtOutGrid && ((simtime-lastGrid) >= Par.dtOutGrid) ) {
@@ -166,6 +209,9 @@ int main( int argc, char **argv )
 
   } // main loop
   Log.print("Finishing main loop");
+
+  printf("-- Cleaning Up NAA --\n");
+  naa_finalize(handle);
 
   if( POIEXIST && Par.dtOutPoi && lastPoi != Par.timeMax ) {
     ewKernel_Query_SSH( poi.idxW, sshPoi );
