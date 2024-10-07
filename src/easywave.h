@@ -5,6 +5,12 @@
 #define BC_RADIATION -100000.
 #define BC_REFLECTION -10000.
 
+typedef double real;
+
+struct GRIDNODE {
+  real v[9];
+};
+
 struct EWPARAMS
 {
   char *modelName;
@@ -50,6 +56,10 @@ struct EWPARAMS
 };
 
 extern struct EWPARAMS Par;
+extern int Imin, Imax, Jmin, Jmax;
+extern real *R6, *C1, *C2, *C3, *C4;
+extern int NLon, NLat;
+extern struct GRIDNODE *Node;
 
 int ewParams(int argc, char **argv);
 void ewLogParams(void);

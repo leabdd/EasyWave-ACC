@@ -8,7 +8,7 @@
 #include <unistd.h>
 #include <stdint.h>
 #include "naaice/naaice.h"
-#include "naaice/debug.h"
+// #include "naaice/debug.h"
 #include "naaice/naaice_swnaa.h"
 
 #define CONNECTION_PORT 12345
@@ -351,20 +351,30 @@ uint8_t do_procedure(struct naaice_communication_context *comm_ctx)
 {
     printf("in do_procedure\n");
 
-    cOgrd src;
-    cOgrd btm;
+    
     struct EWPARAMS Par;
     double simtime;
     
-    memcpy(&src, comm_ctx->mr_local_data[0].addr, sizeof(cOgrd));
-    memcpy(&btm, comm_ctx->mr_local_data[1].addr, sizeof(cOgrd));
-    memcpy(&Par, comm_ctx->mr_local_data[2].addr, sizeof(EWPARAMS));
-    memcpy(&simtime, comm_ctx->mr_local_data[3].addr, sizeof(double));
+    memcpy(&Node, comm_ctx->mr_local_data[0].addr, sizeof(struct GRIDNODE) * NLon * NLat);
+    memcpy(&R6, comm_ctx->mr_local_data[1].addr, sizeof(real) * NLat + 1);
+    memcpy(&C1, comm_ctx->mr_local_data[2].addr, sizeof(real) * NLon + 1);
+    memcpy(&C2, comm_ctx->mr_local_data[3].addr, sizeof(real) * NLat + 1);
+    memcpy(&C3, comm_ctx->mr_local_data[4].addr, sizeof(real) * NLon + 1);
+    memcpy(&C4, comm_ctx->mr_local_data[5].addr, sizeof(real) * NLat + 1);
+    memcpy(&Imin, comm_ctx->mr_local_data[6].addr, sizeof(int));
+    memcpy(&Imax, comm_ctx->mr_local_data[7].addr, sizeof(int));
+    memcpy(&Jmin, comm_ctx->mr_local_data[8].addr, sizeof(int));
+    memcpy(&Jmax, comm_ctx->mr_local_data[9].addr, sizeof(int));
+    memcpy(&NLon, comm_ctx->mr_local_data[10].addr, sizeof(int));
+    memcpy(&NLat, comm_ctx->mr_local_data[11].addr, sizeof(int));
+    memcpy(&Par, comm_ctx->mr_local_data[12].addr, sizeof(EWPARAMS));
+    memcpy(&simtime, comm_ctx->mr_local_data[13].addr, sizeof(double));
 
+    printf("in ewKernel_Step\n");
     ewKernel_Step(simtime);
 
-    // Kann das auch auf [2] sein?
-    memcpy(comm_ctx->mr_local_data[4].addr, &Par, sizeof(EWPARAMS));
+    // Kann das auch auf [12] sein?
+    memcpy(comm_ctx->mr_local_data[14].addr, &Par, sizeof(EWPARAMS));
 
     return 0;
 }
@@ -407,8 +417,7 @@ int main(int argc, __attribute__((unused)) char *argv[])
     }
 
     // Specify input and output parameters.
-    // As an example, specify the first two parameters as inputs and the second
-    // parameter as an output.
+    // TODO: Change to use the input_params and output_params.
     printf("-- Specifying Input and Output Memory Regions --\n");
     if (naaice_swnaa_set_input_mr(comm_ctx, 0))
     {
@@ -418,7 +427,56 @@ int main(int argc, __attribute__((unused)) char *argv[])
     {
         return -1;
     }
-    if (naaice_swnaa_set_output_mr(comm_ctx, 2))
+    if (naaice_swnaa_set_input_mr(comm_ctx, 2))
+    {
+        return -1;
+    }
+    if (naaice_swnaa_set_input_mr(comm_ctx, 3))
+    {
+        return -1;
+    }
+    if (naaice_swnaa_set_input_mr(comm_ctx, 4))
+    {
+        return -1;
+    }
+    if (naaice_swnaa_set_input_mr(comm_ctx, 5))
+    {
+        return -1;
+    }
+    if (naaice_swnaa_set_input_mr(comm_ctx, 6))
+    {
+        return -1;
+    }
+    if (naaice_swnaa_set_input_mr(comm_ctx, 7))
+    {
+        return -1;
+    }
+    if (naaice_swnaa_set_input_mr(comm_ctx, 8))
+    {
+        return -1;
+    }
+    if (naaice_swnaa_set_input_mr(comm_ctx, 9))
+    {
+        return -1;
+    }
+    if (naaice_swnaa_set_input_mr(comm_ctx, 10))
+    {
+        return -1;
+    }
+    if (naaice_swnaa_set_input_mr(comm_ctx, 11))
+    {
+        return -1;
+    }
+    if (naaice_swnaa_set_input_mr(comm_ctx, 12))
+    {
+        return -1;
+    }
+    if (naaice_swnaa_set_input_mr(comm_ctx, 13))
+    {
+        return -1;
+    }
+      
+    if (naaice_swnaa_set_output_mr(comm_ctx, 14))
     {
         return -1;
     }

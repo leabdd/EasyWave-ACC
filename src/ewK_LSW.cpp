@@ -22,24 +22,24 @@
 
 typedef double real;
 
-struct GRIDNODE {
+/* struct GRIDNODE {
   real v[MAX_VARS_PER_NODE];
-};
+}; */
 
-static int NLon, NLat;
+// static int NLon, NLat;
 static double LonMin, LonMax, LatMin, LatMax;
 static double DLon, DLat;  // steps in grad
 static double Dx, Dy;      // steps in m, dx must be multiplied by cos(y) before use
-static struct GRIDNODE *Node;
-static real *R6;  // cos(theta)
-static real *C1;
-static real *C2;
-static real *C3;
-static real *C4;
-static int Imin;
-static int Imax;
-static int Jmin;
-static int Jmax;
+// static struct GRIDNODE *Node;
+// static real *R6;  // cos(theta)
+// static real *C1;
+// static real *C2;
+// static real *C3;
+// static real *C4;
+// static int Imin;
+// static int Imax;
+// static int Jmin;
+// static int Jmax;
 
 #define ind(j, i) ((i - 1) * NLat + j - 1)
 #define getLon(i) (LonMin + (i - 1) * DLon)

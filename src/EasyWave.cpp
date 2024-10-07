@@ -30,6 +30,11 @@ double get_wall_time(){
 #define LOCAL_IP 10.3.10.41
 #define REMOTE_IP 10.3.10.42
 
+int Imin, Imax, Jmin, Jmax;
+real *R6, *C1, *C2, *C3, *C4;
+int NLon, NLat;
+struct GRIDNODE *Node;
+
 struct EWPARAMS Par;   // Control parameters for the run
 
 //========================================================================
@@ -125,10 +130,23 @@ int main( int argc, char **argv )
   ewLogParams();
   double simtime;
 
+  printf("%d", NLon);
+
   struct naa_param_t input_param[] = {
   // All necessary input params for NAA
-    {&src, sizeof(cOgrd)},
-    {&btm, sizeof(cOgrd)},
+  // src und btm ersetzen durch Output von ewKernel_LoadSrc und ewKernel_LoadGrid
+    {&Node, sizeof(struct GRIDNODE) * NLon * NLat},
+    {&R6, sizeof(real) * (NLat + 1)},
+    {&C1, sizeof(real) * (NLon + 1)},
+    {&C2, sizeof(real) * (NLat + 1)},
+    {&C3, sizeof(real) * (NLon + 1)},
+    {&C4, sizeof(real) * (NLat + 1)},
+    {&Imin, sizeof(int)},
+    {&Imax, sizeof(int)},
+    {&Jmin, sizeof(int)},
+    {&Jmax, sizeof(int)},
+    {&NLon, sizeof(int)},
+    {&NLat, sizeof(int)},
     {&Par, sizeof(EWPARAMS)},
     {&simtime, sizeof(double)}
   };
@@ -145,7 +163,7 @@ int main( int argc, char **argv )
     return -1;
   }
 
-  if (naa_create(1, input_param, 4, output_param, 2, handle))
+  if (naa_create(1, input_param, 14, output_param, 1, handle))
   {
     fprintf(stderr, "Error durning naa_create. Exiting.\n");
     return -1;
