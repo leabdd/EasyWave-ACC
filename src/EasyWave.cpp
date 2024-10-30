@@ -135,12 +135,12 @@ int main( int argc, char **argv )
   struct naa_param_t input_param[] = {
   // All necessary input params for NAA
   // src und btm ersetzen durch Output von ewKernel_LoadSrc und ewKernel_LoadGrid
-    {&Node, sizeof(struct GRIDNODE) * NLon * NLat},
-    {&R6, sizeof(real) * (NLat + 1)},
-    {&C1, sizeof(real) * (NLon + 1)},
-    {&C2, sizeof(real) * (NLat + 1)},
-    {&C3, sizeof(real) * (NLon + 1)},
-    {&C4, sizeof(real) * (NLat + 1)},
+    {Node, sizeof(struct GRIDNODE) * NLon * NLat},
+    {R6, sizeof(real) * (NLat + 1)},
+    {C1, sizeof(real) * (NLon + 1)},
+    {C2, sizeof(real) * (NLat + 1)},
+    {C3, sizeof(real) * (NLon + 1)},
+    {C4, sizeof(real) * (NLat + 1)},
     {&Imin, sizeof(int)},
     {&Imax, sizeof(int)},
     {&Jmin, sizeof(int)},
@@ -152,7 +152,12 @@ int main( int argc, char **argv )
   };
   struct naa_param_t output_param[] = {
     // All necessary output params for NAA
-    {&Par, sizeof(EWPARAMS)}
+    {&Par, sizeof(EWPARAMS)},
+    {Node, sizeof(struct GRIDNODE) * NLon * NLat},
+    {&Imin, sizeof(int)},
+    {&Imax, sizeof(int)},
+    {&Jmin, sizeof(int)},
+    {&Jmax, sizeof(int)},
   };
 
   // Setting up NAA 
@@ -163,9 +168,10 @@ int main( int argc, char **argv )
     return -1;
   }
 
-  if (naa_create(1, input_param, 14, output_param, 1, handle))
+  if (naa_create(1, input_param, 14, output_param, 6, handle))
   {
-    fprintf(stderr, "Error durning naa_create. Exiting.\n");
+    perror("Error occurred during naa_create. Exiting.\n");
+    //fprintf(stderr, "Error durning naa_create. Exiting.\n");
     return -1;
   };
 
@@ -195,11 +201,10 @@ int main( int argc, char **argv )
       fprintf(stderr, "Error durning naa_invoke. Exiting.\n");
       return -1;
     }
+    bool flag = false;
     struct naa_status status;
-    if (naa_wait(handle, &status))
-    {
-      fprintf(stderr, "Error occurred during naa_wait. Exiting.\n");
-      return -1;
+    while(!flag){
+      naa_test(handle,&flag, &status);
     }
 
     // 2D output

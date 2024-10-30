@@ -354,27 +354,33 @@ uint8_t do_procedure(struct naaice_communication_context *comm_ctx)
     
     struct EWPARAMS Par;
     double simtime;
+
+    Node = reinterpret_cast<GRIDNODE *>(comm_ctx->mr_local_data[0].addr);
+    R6 = reinterpret_cast<real *>(comm_ctx->mr_local_data[1].addr);
+    C1 = reinterpret_cast<real *>(comm_ctx->mr_local_data[2].addr);
+    C2 = reinterpret_cast<real *>(comm_ctx->mr_local_data[3].addr);
+    C3 = reinterpret_cast<real *>(comm_ctx->mr_local_data[4].addr);
+    C4 = reinterpret_cast<real *>(comm_ctx->mr_local_data[5].addr);
     
-    memcpy(&Node, comm_ctx->mr_local_data[0].addr, sizeof(struct GRIDNODE) * NLon * NLat);
-    memcpy(&R6, comm_ctx->mr_local_data[1].addr, sizeof(real) * NLat + 1);
-    memcpy(&C1, comm_ctx->mr_local_data[2].addr, sizeof(real) * NLon + 1);
-    memcpy(&C2, comm_ctx->mr_local_data[3].addr, sizeof(real) * NLat + 1);
-    memcpy(&C3, comm_ctx->mr_local_data[4].addr, sizeof(real) * NLon + 1);
-    memcpy(&C4, comm_ctx->mr_local_data[5].addr, sizeof(real) * NLat + 1);
     memcpy(&Imin, comm_ctx->mr_local_data[6].addr, sizeof(int));
     memcpy(&Imax, comm_ctx->mr_local_data[7].addr, sizeof(int));
     memcpy(&Jmin, comm_ctx->mr_local_data[8].addr, sizeof(int));
     memcpy(&Jmax, comm_ctx->mr_local_data[9].addr, sizeof(int));
     memcpy(&NLon, comm_ctx->mr_local_data[10].addr, sizeof(int));
     memcpy(&NLat, comm_ctx->mr_local_data[11].addr, sizeof(int));
+
     memcpy(&Par, comm_ctx->mr_local_data[12].addr, sizeof(EWPARAMS));
     memcpy(&simtime, comm_ctx->mr_local_data[13].addr, sizeof(double));
 
     printf("in ewKernel_Step\n");
     ewKernel_Step(simtime);
 
-    // Kann das auch auf [12] sein?
-    memcpy(comm_ctx->mr_local_data[14].addr, &Par, sizeof(EWPARAMS));
+    comm_ctx->mr_local_data[0].addr = reinterpret_cast<char *>(Node);
+    memcpy(comm_ctx->mr_local_data[6].addr, &Imin, sizeof(int));
+    memcpy(comm_ctx->mr_local_data[7].addr, &Imax, sizeof(int));
+    memcpy(comm_ctx->mr_local_data[8].addr, &Jmin, sizeof(int));
+    memcpy(comm_ctx->mr_local_data[9].addr, &Jmax, sizeof(int));
+    memcpy(comm_ctx->mr_local_data[12].addr, &Par, sizeof(EWPARAMS));
 
     return 0;
 }
@@ -416,76 +422,12 @@ int main(int argc, __attribute__((unused)) char *argv[])
         return -1;
     }
 
-    // Specify input and output parameters.
-    // TODO: Change to use the input_params and output_params.
-    printf("-- Specifying Input and Output Memory Regions --\n");
-    if (naaice_swnaa_set_input_mr(comm_ctx, 0))
-    {
-        return -1;
-    }
-    if (naaice_swnaa_set_input_mr(comm_ctx, 1))
-    {
-        return -1;
-    }
-    if (naaice_swnaa_set_input_mr(comm_ctx, 2))
-    {
-        return -1;
-    }
-    if (naaice_swnaa_set_input_mr(comm_ctx, 3))
-    {
-        return -1;
-    }
-    if (naaice_swnaa_set_input_mr(comm_ctx, 4))
-    {
-        return -1;
-    }
-    if (naaice_swnaa_set_input_mr(comm_ctx, 5))
-    {
-        return -1;
-    }
-    if (naaice_swnaa_set_input_mr(comm_ctx, 6))
-    {
-        return -1;
-    }
-    if (naaice_swnaa_set_input_mr(comm_ctx, 7))
-    {
-        return -1;
-    }
-    if (naaice_swnaa_set_input_mr(comm_ctx, 8))
-    {
-        return -1;
-    }
-    if (naaice_swnaa_set_input_mr(comm_ctx, 9))
-    {
-        return -1;
-    }
-    if (naaice_swnaa_set_input_mr(comm_ctx, 10))
-    {
-        return -1;
-    }
-    if (naaice_swnaa_set_input_mr(comm_ctx, 11))
-    {
-        return -1;
-    }
-    if (naaice_swnaa_set_input_mr(comm_ctx, 12))
-    {
-        return -1;
-    }
-    if (naaice_swnaa_set_input_mr(comm_ctx, 13))
-    {
-        return -1;
-    }
-      
-    if (naaice_swnaa_set_output_mr(comm_ctx, 14))
-    {
-        return -1;
-    }
-
     while (comm_ctx->state >= MRSP_DONE)
     {
 
         // Receive data transfer from host.
         printf("-- Receiving Data Transfer --\n");
+        printf("%d\n", comm_ctx->state);
         if (naaice_swnaa_receive_data_transfer(comm_ctx))
         {
             return -1;
@@ -494,6 +436,11 @@ int main(int argc, __attribute__((unused)) char *argv[])
         {
             break;
         }
+
+        if (comm_ctx->state == FINISHED) {
+            break;
+        }
+
 
         // Now that all data has arrived, perform the RPC.
         printf("-- Doing RPC --\n");

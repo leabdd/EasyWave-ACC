@@ -1,6 +1,6 @@
 CC = g++
 NVC = nvc++
-CFLAGS = -O3 -march=native
+CFLAGS = -g -march=native
 ACCFLAGS = -acc -Minfo=accel -fast
 LDFLAGS = -lrdmacm -libverbs
 ACC_P4 = -gpu=cc61

@@ -1,6 +1,6 @@
 
 
- =============  Starting new log at Sun Oct  6 11:46:31 2024
+ =============  Starting new log at Wed Oct  9 19:38:05 2024
 Command line:  -grid g08r1Medi.btm -source uz.piHellenicW.84_21_09.grd -time 180 -poi poiMedi.poi
 Loading bathymetry from g08r1Medi.btm
 Stable CFL time step: 5.94093 sec
@@ -25,7 +25,7 @@ ssh_clip: 1e-05 m
 Starting main loop...
 
 
- =============  Starting new log at Sun Oct  6 12:13:39 2024
+ =============  Starting new log at Wed Oct  9 19:42:12 2024
 Command line:  -grid g08r1Medi.btm -source uz.piHellenicW.84_21_09.grd -time 180 -poi poiMedi.poi
 Loading bathymetry from g08r1Medi.btm
 Stable CFL time step: 5.94093 sec
@@ -50,7 +50,7 @@ ssh_clip: 1e-05 m
 Starting main loop...
 
 
- =============  Starting new log at Sun Oct  6 12:14:39 2024
+ =============  Starting new log at Wed Oct  9 19:50:50 2024
 Command line:  -grid g08r1Medi.btm -source uz.piHellenicW.84_21_09.grd -time 180 -poi poiMedi.poi
 Loading bathymetry from g08r1Medi.btm
 Stable CFL time step: 5.94093 sec
@@ -75,7 +75,7 @@ ssh_clip: 1e-05 m
 Starting main loop...
 
 
- =============  Starting new log at Sun Oct  6 12:16:05 2024
+ =============  Starting new log at Wed Oct  9 19:54:18 2024
 Command line:  -grid g08r1Medi.btm -source uz.piHellenicW.84_21_09.grd -time 180 -poi poiMedi.poi
 Loading bathymetry from g08r1Medi.btm
 Stable CFL time step: 5.94093 sec
@@ -100,11 +100,207 @@ ssh_clip: 1e-05 m
 Starting main loop...
 
 
- =============  Starting new log at Mon Oct  7 15:21:17 2024
-Command line: 
+ =============  Starting new log at Wed Oct 16 21:05:55 2024
+Command line:  -grid g08r1Medi.btm -source uz.piHellenicW.84_21_09.grd -time 180 -poi poiMedi.poi
+Loading bathymetry from g08r1Medi.btm
+Stable CFL time step: 5.94093 sec
+timestep will be: 5 sec
+Loading POIs from poiMedi.poi
+13 POIs of 13 loaded successfully; 0 POIs rejected
+Reading instant source from uz.piHellenicW.84_21_09.grd
+Source interpolated from grid
+Initial vertical range: -0.463435 to 1.69156 m
+
+Model parameters for this simulation:
+timestep: 5 sec
+max time: 180 min
+dt_out_poi: 30 sec
+poi_report: yes
+poi_search_dist: 50 km
+min_depth: 10 m
+ssh0: -0.01
+ssh_arrival: 0.001 m
+ssh_clip: 1e-05 m
+
+Starting main loop...
 
 
- =============  Starting new log at Mon Oct  7 15:21:26 2024
+ =============  Starting new log at Wed Oct 16 21:07:36 2024
+Command line:  -grid g08r1Medi.btm -source uz.piHellenicW.84_21_09.grd -time 180 -poi poiMedi.poi
+Loading bathymetry from g08r1Medi.btm
+Stable CFL time step: 5.94093 sec
+timestep will be: 5 sec
+Loading POIs from poiMedi.poi
+13 POIs of 13 loaded successfully; 0 POIs rejected
+Reading instant source from uz.piHellenicW.84_21_09.grd
+Source interpolated from grid
+Initial vertical range: -0.463435 to 1.69156 m
+
+Model parameters for this simulation:
+timestep: 5 sec
+max time: 180 min
+dt_out_poi: 30 sec
+poi_report: yes
+poi_search_dist: 50 km
+min_depth: 10 m
+ssh0: -0.01
+ssh_arrival: 0.001 m
+ssh_clip: 1e-05 m
+
+Starting main loop...
+
+
+ =============  Starting new log at Wed Oct 16 21:14:03 2024
+Command line:  -grid g08r1Medi.btm -source uz.piHellenicW.84_21_09.grd -time 180 -poi poiMedi.poi
+Loading bathymetry from g08r1Medi.btm
+Stable CFL time step: 5.94093 sec
+timestep will be: 5 sec
+Loading POIs from poiMedi.poi
+13 POIs of 13 loaded successfully; 0 POIs rejected
+Reading instant source from uz.piHellenicW.84_21_09.grd
+Source interpolated from grid
+Initial vertical range: -0.463435 to 1.69156 m
+
+Model parameters for this simulation:
+timestep: 5 sec
+max time: 180 min
+dt_out_poi: 30 sec
+poi_report: yes
+poi_search_dist: 50 km
+min_depth: 10 m
+ssh0: -0.01
+ssh_arrival: 0.001 m
+ssh_clip: 1e-05 m
+
+Starting main loop...
+
+
+ =============  Starting new log at Wed Oct 16 21:16:13 2024
+Command line:  -grid g08r1Medi.btm -source uz.piHellenicW.84_21_09.grd -time 180 -poi poiMedi.poi
+Loading bathymetry from g08r1Medi.btm
+Stable CFL time step: 5.94093 sec
+timestep will be: 5 sec
+Loading POIs from poiMedi.poi
+13 POIs of 13 loaded successfully; 0 POIs rejected
+Reading instant source from uz.piHellenicW.84_21_09.grd
+Source interpolated from grid
+Initial vertical range: -0.463435 to 1.69156 m
+
+Model parameters for this simulation:
+timestep: 5 sec
+max time: 180 min
+dt_out_poi: 30 sec
+poi_report: yes
+poi_search_dist: 50 km
+min_depth: 10 m
+ssh0: -0.01
+ssh_arrival: 0.001 m
+ssh_clip: 1e-05 m
+
+Starting main loop...
+
+
+ =============  Starting new log at Wed Oct 16 21:16:43 2024
+Command line:  -grid g08r1Medi.btm -source uz.piHellenicW.84_21_09.grd -time 180 -poi poiMedi.poi
+Loading bathymetry from g08r1Medi.btm
+Stable CFL time step: 5.94093 sec
+timestep will be: 5 sec
+Loading POIs from poiMedi.poi
+13 POIs of 13 loaded successfully; 0 POIs rejected
+Reading instant source from uz.piHellenicW.84_21_09.grd
+Source interpolated from grid
+Initial vertical range: -0.463435 to 1.69156 m
+
+Model parameters for this simulation:
+timestep: 5 sec
+max time: 180 min
+dt_out_poi: 30 sec
+poi_report: yes
+poi_search_dist: 50 km
+min_depth: 10 m
+ssh0: -0.01
+ssh_arrival: 0.001 m
+ssh_clip: 1e-05 m
+
+Starting main loop...
+
+
+ =============  Starting new log at Wed Oct 16 21:56:38 2024
+Command line:  -grid g08r1Medi.btm -source uz.piHellenicW.84_21_09.grd -time 180 -poi poiMedi.poi
+Loading bathymetry from g08r1Medi.btm
+Stable CFL time step: 5.94093 sec
+timestep will be: 5 sec
+Loading POIs from poiMedi.poi
+13 POIs of 13 loaded successfully; 0 POIs rejected
+Reading instant source from uz.piHellenicW.84_21_09.grd
+Source interpolated from grid
+Initial vertical range: -0.463435 to 1.69156 m
+
+Model parameters for this simulation:
+timestep: 5 sec
+max time: 180 min
+dt_out_poi: 30 sec
+poi_report: yes
+poi_search_dist: 50 km
+min_depth: 10 m
+ssh0: -0.01
+ssh_arrival: 0.001 m
+ssh_clip: 1e-05 m
+
+Starting main loop...
+
+
+ =============  Starting new log at Wed Oct 30 14:06:50 2024
+Command line:  -grid g08r1Medi.btm -source uz.piHellenicW.84_21_09.grd -time 180 -poi poiMedi.poi
+Loading bathymetry from g08r1Medi.btm
+Stable CFL time step: 5.94093 sec
+timestep will be: 5 sec
+Loading POIs from poiMedi.poi
+13 POIs of 13 loaded successfully; 0 POIs rejected
+Reading instant source from uz.piHellenicW.84_21_09.grd
+Source interpolated from grid
+Initial vertical range: -0.463435 to 1.69156 m
+
+Model parameters for this simulation:
+timestep: 5 sec
+max time: 180 min
+dt_out_poi: 30 sec
+poi_report: yes
+poi_search_dist: 50 km
+min_depth: 10 m
+ssh0: -0.01
+ssh_arrival: 0.001 m
+ssh_clip: 1e-05 m
+
+Starting main loop...
+
+
+ =============  Starting new log at Wed Oct 30 14:12:12 2024
+Command line:  -grid g08r1Medi.btm -source uz.piHellenicW.84_21_09.grd -time 180 -poi poiMedi.poi
+Loading bathymetry from g08r1Medi.btm
+Stable CFL time step: 5.94093 sec
+timestep will be: 5 sec
+Loading POIs from poiMedi.poi
+13 POIs of 13 loaded successfully; 0 POIs rejected
+Reading instant source from uz.piHellenicW.84_21_09.grd
+Source interpolated from grid
+Initial vertical range: -0.463435 to 1.69156 m
+
+Model parameters for this simulation:
+timestep: 5 sec
+max time: 180 min
+dt_out_poi: 30 sec
+poi_report: yes
+poi_search_dist: 50 km
+min_depth: 10 m
+ssh0: -0.01
+ssh_arrival: 0.001 m
+ssh_clip: 1e-05 m
+
+Starting main loop...
+
+
+ =============  Starting new log at Wed Oct 30 14:17:54 2024
 Command line:  -grid g08r1Medi.btm -source uz.piHellenicW.84_21_09.grd -time 180 -poi poiMedi.poi
 Loading bathymetry from g08r1Medi.btm
 Stable CFL time step: 5.94093 sec
@@ -127,7 +323,7 @@ ssh_arrival: 0.001 m
 ssh_clip: 1e-05 m
 
 
- =============  Starting new log at Mon Oct  7 15:23:23 2024
+ =============  Starting new log at Wed Oct 30 14:18:40 2024
 Command line:  -grid g08r1Medi.btm -source uz.piHellenicW.84_21_09.grd -time 180 -poi poiMedi.poi
 Loading bathymetry from g08r1Medi.btm
 Stable CFL time step: 5.94093 sec
@@ -149,8 +345,10 @@ ssh0: -0.01
 ssh_arrival: 0.001 m
 ssh_clip: 1e-05 m
 
+Starting main loop...
 
- =============  Starting new log at Mon Oct  7 15:29:39 2024
+
+ =============  Starting new log at Wed Oct 30 14:36:45 2024
 Command line:  -grid g08r1Medi.btm -source uz.piHellenicW.84_21_09.grd -time 180 -poi poiMedi.poi
 Loading bathymetry from g08r1Medi.btm
 Stable CFL time step: 5.94093 sec
@@ -172,12 +370,10 @@ ssh0: -0.01
 ssh_arrival: 0.001 m
 ssh_clip: 1e-05 m
 
-
- =============  Starting new log at Mon Oct  7 15:40:04 2024
-Command line: 
+Starting main loop...
 
 
- =============  Starting new log at Mon Oct  7 15:40:08 2024
+ =============  Starting new log at Wed Oct 30 14:58:14 2024
 Command line:  -grid g08r1Medi.btm -source uz.piHellenicW.84_21_09.grd -time 180 -poi poiMedi.poi
 Loading bathymetry from g08r1Medi.btm
 Stable CFL time step: 5.94093 sec
@@ -199,71 +395,4 @@ ssh0: -0.01
 ssh_arrival: 0.001 m
 ssh_clip: 1e-05 m
 
-
- =============  Starting new log at Mon Oct  7 15:50:34 2024
-Command line:  -grid g08r1Medi.btm -source uz.piHellenicW.84_21_09.grd -time 180 -poi poiMedi.poi
-Loading bathymetry from g08r1Medi.btm
-Stable CFL time step: 5.94093 sec
-timestep will be: 5 sec
-Loading POIs from poiMedi.poi
-13 POIs of 13 loaded successfully; 0 POIs rejected
-Reading instant source from uz.piHellenicW.84_21_09.grd
-Source interpolated from grid
-Initial vertical range: -0.463435 to 1.69156 m
-
-Model parameters for this simulation:
-timestep: 5 sec
-max time: 180 min
-dt_out_poi: 30 sec
-poi_report: yes
-poi_search_dist: 50 km
-min_depth: 10 m
-ssh0: -0.01
-ssh_arrival: 0.001 m
-ssh_clip: 1e-05 m
-
-
- =============  Starting new log at Mon Oct  7 15:52:13 2024
-Command line:  -grid g08r1Medi.btm -source uz.piHellenicW.84_21_09.grd -time 180 -poi poiMedi.poi
-Loading bathymetry from g08r1Medi.btm
-Stable CFL time step: 5.94093 sec
-timestep will be: 5 sec
-Loading POIs from poiMedi.poi
-13 POIs of 13 loaded successfully; 0 POIs rejected
-Reading instant source from uz.piHellenicW.84_21_09.grd
-Source interpolated from grid
-Initial vertical range: -0.463435 to 1.69156 m
-
-Model parameters for this simulation:
-timestep: 5 sec
-max time: 180 min
-dt_out_poi: 30 sec
-poi_report: yes
-poi_search_dist: 50 km
-min_depth: 10 m
-ssh0: -0.01
-ssh_arrival: 0.001 m
-ssh_clip: 1e-05 m
-
-
- =============  Starting new log at Mon Oct  7 15:53:31 2024
-Command line:  -grid g08r1Medi.btm -source uz.piHellenicW.84_21_09.grd -time 180 -poi poiMedi.poi
-Loading bathymetry from g08r1Medi.btm
-Stable CFL time step: 5.94093 sec
-timestep will be: 5 sec
-Loading POIs from poiMedi.poi
-13 POIs of 13 loaded successfully; 0 POIs rejected
-Reading instant source from uz.piHellenicW.84_21_09.grd
-Source interpolated from grid
-Initial vertical range: -0.463435 to 1.69156 m
-
-Model parameters for this simulation:
-timestep: 5 sec
-max time: 180 min
-dt_out_poi: 30 sec
-poi_report: yes
-poi_search_dist: 50 km
-min_depth: 10 m
-ssh0: -0.01
-ssh_arrival: 0.001 m
-ssh_clip: 1e-05 m
+Starting main loop...
