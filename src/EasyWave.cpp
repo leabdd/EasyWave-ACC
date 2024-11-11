@@ -1,3 +1,4 @@
+#include "naaice_server/naaice/naaice_ap2.h"
 #define HEADER "\neasyWave ver.2023-11-10\n"
 
 
@@ -141,10 +142,10 @@ int main( int argc, char **argv )
     {C2, sizeof(real) * (NLat + 1)},
     {C3, sizeof(real) * (NLon + 1)},
     {C4, sizeof(real) * (NLat + 1)},
-    {&Imin, sizeof(int)},
-    {&Imax, sizeof(int)},
-    {&Jmin, sizeof(int)},
-    {&Jmax, sizeof(int)},
+    // {&Imin, sizeof(int)},
+    // {&Imax, sizeof(int)},
+    // {&Jmin, sizeof(int)},
+    // {&Jmax, sizeof(int)},
     {&NLon, sizeof(int)},
     {&NLat, sizeof(int)},
     {&Par, sizeof(EWPARAMS)},
@@ -152,12 +153,11 @@ int main( int argc, char **argv )
   };
   struct naa_param_t output_param[] = {
     // All necessary output params for NAA
-    {&Par, sizeof(EWPARAMS)},
-    {Node, sizeof(struct GRIDNODE) * NLon * NLat},
-    {&Imin, sizeof(int)},
-    {&Imax, sizeof(int)},
-    {&Jmin, sizeof(int)},
-    {&Jmax, sizeof(int)},
+    {Node, sizeof(struct GRIDNODE) * NLon * NLat}
+    // {&Imin, sizeof(int)},
+    // {&Imax, sizeof(int)},
+    // {&Jmin, sizeof(int)},
+    // {&Jmax, sizeof(int)},
   };
 
   // Setting up NAA 
@@ -168,13 +168,13 @@ int main( int argc, char **argv )
     return -1;
   }
 
-  if (naa_create(1, input_param, 14, output_param, 6, handle))
+  if (naa_create(1, input_param, 10, output_param, 1, handle))
   {
     perror("Error occurred during naa_create. Exiting.\n");
     //fprintf(stderr, "Error durning naa_create. Exiting.\n");
     return -1;
   };
-
+  
   // MAIN TIME LOOP
   Log.print("\nStarting main loop...");
   if (Par.dtOutScrn)
@@ -201,11 +201,12 @@ int main( int argc, char **argv )
       fprintf(stderr, "Error durning naa_invoke. Exiting.\n");
       return -1;
     }
-    bool flag = false;
+    //bool flag = false;
     struct naa_status status;
-    while(!flag){
-      naa_test(handle,&flag, &status);
-    }
+    // while(!flag){
+    //  naa_test(handle,&flag, &status);
+    // }
+    naa_wait(handle, &status);
 
     // 2D output
     if( Par.dtOutGrid && ((simtime-lastGrid) >= Par.dtOutGrid) ) {

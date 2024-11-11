@@ -9,6 +9,7 @@ typedef double real;
 
 struct GRIDNODE {
   real v[9];
+  int Imin, Imax, Jmin, Jmax;
 };
 
 struct EWPARAMS
@@ -56,7 +57,7 @@ struct EWPARAMS
 };
 
 extern struct EWPARAMS Par;
-extern int Imin, Imax, Jmin, Jmax;
+// extern int Imin, Imax, Jmin, Jmax;
 extern real *R6, *C1, *C2, *C3, *C4;
 extern int NLon, NLat;
 extern struct GRIDNODE *Node;
