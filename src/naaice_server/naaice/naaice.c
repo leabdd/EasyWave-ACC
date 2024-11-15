@@ -21,12 +21,8 @@
  * 
  *****************************************************************************/
 
-// Enable debug messages.
-#include <rdma/rdma_cma.h>
-#define DEBUG 1
-
 /* Dependencies **************************************************************/
-
+#include <rdma/rdma_cma.h>
 #include "debug.h"
 #include <errno.h>
 #include <infiniband/verbs.h>
@@ -35,12 +31,10 @@
 #include <stdio.h>
 #include <string.h>
 
-
 /* Constants *****************************************************************/
-
 #define TIMEOUT_RESOLVE_ADDR 100
 #define CONNECTION_PORT 12345
-#define NAA_WORD_WIDTH 64
+#define NAA_PAGE_WIDTH 4096
 #define START_RPC_MASK 0x80
 
 /* Helper Functions **********************************************************/
@@ -83,24 +77,26 @@ const char* get_state_str(enum naaice_communication_state state) {
 // Used to generate dummy requested NAA memory region addresses.
 // Will eventually be replaced by a request to the memory management service.
 // Addresses start at 0 and are sequencial in the memory region sizes.
-void get_sequential_naa_addresses(unsigned int n_mrs, size_t *mr_sizes,
-  uint64_t *sequential_addrs) {
+void get_sequential_naa_addresses(unsigned int n_mrs, uint64_t offset, size_t *mr_sizes,
+                                  uint64_t *sequential_addrs)
+{
 
   // Set addresses.
-  uint64_t curr_addr = 0;
+  uint64_t curr_addr = offset;
   for (unsigned int i = 0; i < n_mrs; i++) {
     sequential_addrs[i] = curr_addr;
-    curr_addr += ((mr_sizes[i] + NAA_WORD_WIDTH - 1) / NAA_WORD_WIDTH) * NAA_WORD_WIDTH; // align to NAA word width
+    curr_addr += ((mr_sizes[i] + NAA_PAGE_WIDTH - 1) / NAA_PAGE_WIDTH) * NAA_PAGE_WIDTH; // align to NAA page width
   }
 }
-
 
 /* Function Implementations **************************************************/
 
 int naaice_init_communication_context(
-  struct naaice_communication_context **comm_ctx,
-  size_t *param_sizes, char **params, unsigned int params_amount,
-  uint8_t fncode, const char *local_ip, const char *remote_ip, uint16_t port) {
+    struct naaice_communication_context **comm_ctx, uint64_t addr_offset,
+    size_t *param_sizes, char **params, unsigned int params_amount,
+    unsigned int internal_mr_amount, size_t *internal_mr_sizes, uint8_t fncode,
+    const char *local_ip, const char *remote_ip, uint16_t port)
+{
 
   debug_print("In naaice_init_communication_context\n");
 
@@ -149,34 +145,46 @@ int naaice_init_communication_context(
   (*comm_ctx)->naa_returncode = 0;
   (*comm_ctx)->no_rpc_calls = 0;
 
-  // Dummy FPGA addresses, sequential and starting at 0.
-  // We add a single internal memory region with size 32, for testing.
+  // Dummy NAA addresses, sequential and starting at 0.
   // TODO: do this with a call to the memory mangement service.
-  uint64_t fpgaaddresses[100];
-  size_t mr_sizes[params_amount+1];
-  for (unsigned int i = 0; i < params_amount; i++) {
-    mr_sizes[i] = param_sizes[i];
+  uint64_t naa_addresses[internal_mr_amount + params_amount];
+  size_t mr_sizes[internal_mr_amount + params_amount];
+  for (unsigned int i = 0; i < internal_mr_amount; i++)
+  {
+    mr_sizes[i] = internal_mr_sizes[i];
   }
-  mr_sizes[params_amount] = 32;
-  get_sequential_naa_addresses(params_amount+1, mr_sizes, fpgaaddresses);
-
-  // Initialize structs which hold information about memory regions which
-  // correspond to parameters.
-  if (naaice_set_parameter_mrs(*comm_ctx,
-    params_amount, (uint64_t *) params, fpgaaddresses, param_sizes)) { return -1; }
+  for (unsigned int i = 0; i < params_amount; i++)
+  {
+    mr_sizes[i + internal_mr_amount] = param_sizes[i];
+  }
+  get_sequential_naa_addresses(internal_mr_amount + params_amount, addr_offset, mr_sizes, naa_addresses);
 
   // Initialize structs which hold information about internal memory regions,
   // i.e. those used internally on NAA for calculation.
-  if (naaice_set_internal_mrs(*comm_ctx, 1,
-    &fpgaaddresses[params_amount], &mr_sizes[params_amount])) { return -1; }
+  if (naaice_set_internal_mrs(*comm_ctx, internal_mr_amount, naa_addresses, mr_sizes))
+  {
+    return -1;
+  }
+
+  // Initialize structs which hold information about memory regions which correspond to parameters.
+  if (naaice_set_parameter_mrs(*comm_ctx, params_amount, (uint64_t *)params, &naa_addresses[internal_mr_amount], &mr_sizes[internal_mr_amount]))
+  {
+    return -1;
+  }
+  
+  // Set immediate value which will be sent later as part of the data transfer.
+  uint8_t *imm_bytes = (uint8_t *)calloc(3, sizeof(uint8_t));
+  if (naaice_set_immediate(*comm_ctx, imm_bytes))
+  {
+    return -1;
+  }
 
   // Initialize memory region used to construct messages sent during MRSP.
   // Currently this is a fixed size region, the size of an advertisement + 
   // request message.
   (*comm_ctx)->mr_local_message = (struct naaice_mr_local*) calloc(1, sizeof(struct naaice_mr_local));
   if ((*comm_ctx)->mr_local_message == NULL) {
-    fprintf(stderr,
-            "Failed to allocate local memory for MRSP messages.\n");
+    fprintf(stderr, "Failed to allocate local memory for MRSP messages.\n");
     return -1;
   }
   (*comm_ctx)->mr_local_message->addr = (char*) calloc(1, MR_SIZE_MRSP);
@@ -229,9 +237,6 @@ int naaice_init_communication_context(
   // Addresses no longer needed, call freeaddrinfo on each of them.
   freeaddrinfo(loc_addr);
   freeaddrinfo(rem_addr);
-
-  // Free some misc. memory.
-
   return 0;
 }
 
@@ -390,8 +395,8 @@ int naaice_handle_other(
   struct rdma_cm_event *ev) {
 
   debug_print("In naaice_handle_other\n");
-
-  fprintf(stderr, "Unknown event: %d.\n", ev->event);
+  if (DEBUG_ENABLED)
+    fprintf(stderr, "Unknown event: %d.\n", ev->event);
   return -1;
 }
 
@@ -798,6 +803,9 @@ int naaice_init_data_transfer(struct naaice_communication_context *comm_ctx) {
     //Enter error state and exit connection
   };
 
+  // Increment number of RPC calls.
+  comm_ctx->no_rpc_calls++;
+
   return 0;
 }
 
@@ -1158,9 +1166,6 @@ int naaice_do_data_transfer(struct naaice_communication_context *comm_ctx) {
 
   debug_print("In naaice_do_data_transfer\n");
 
-  // Increment number of RPC calls.
-  comm_ctx->no_rpc_calls++;
-
   // Initialize the data transfer.
   if (naaice_init_data_transfer(comm_ctx)) { return -1; }
 
@@ -1347,7 +1352,7 @@ int naaice_send_message(struct naaice_communication_context *comm_ctx,
         curr->mr_info_bytearray[7] |= MRFLAG_INPUT;
       }
 
-      // MR flag may indicate if MR is an input.
+      // MR flag may indicate if MR is an output.
       if (comm_ctx->mr_peer_data[i].to_write) {
         curr->mr_info_bytearray[7] |= MRFLAG_OUTPUT;
       }
@@ -1493,11 +1498,12 @@ int naaice_write_data(struct naaice_communication_context *comm_ctx,
   // to_write flag. This can be updated with naaice_set_input_mr.
   else {
 
-    // Update write flag for single send regions.
+    // Remove single send regions from regions to be sent after the first RPC
+    // call
     for (unsigned int i = 0; i < comm_ctx->no_local_mrs; i++) {
       if (comm_ctx->mr_local_data[i].single_send
         && comm_ctx->mr_local_data[i].to_write
-        && (comm_ctx->no_rpc_calls > 1)) {
+        && (comm_ctx->no_rpc_calls > 0)) {
         comm_ctx->mr_local_data[i].to_write = false;
         comm_ctx->no_input_mrs--;
       }
@@ -1515,7 +1521,6 @@ int naaice_write_data(struct naaice_communication_context *comm_ctx,
       && (mr_idx < comm_ctx->no_input_mrs); i++) {
 
       if (comm_ctx->mr_local_data[i].to_write) {
-
         memset(&wr[mr_idx], 0, sizeof(wr[mr_idx]));
         wr[mr_idx].wr_id = mr_idx+1;
         wr[mr_idx].sg_list = &sge[mr_idx];

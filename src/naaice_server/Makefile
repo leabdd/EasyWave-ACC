@@ -1,6 +1,6 @@
 CC = g++
 NVC = nvc++
-CFLAGS =  -march=native
+CFLAGS = -O3 -march=native
 ACCFLAGS = -acc -Minfo=accel -fast
 LDFLAGS = -lrdmacm -libverbs
 ACC_P4 = -gpu=cc61
@@ -25,7 +25,7 @@ easyWave_a2: EasyWave.cpp *.cpp
 	$(NVC) $(CFLAGS) $(ACCFLAGS) $(ACC_A2) $^ -o $@ 
 
 easywave_naaserver: ewKStepServer.cpp *.cpp naaice/naaice.o naaice/naaice_swnaa.o
-	$(CC) $(CFLAGS) -g $^ -o $@ $(LDFLAGS)
+	$(CC) $(CFLAGS) $^ -o $@ $(LDFLAGS)
 
 clean:
 	rm -rf *.o

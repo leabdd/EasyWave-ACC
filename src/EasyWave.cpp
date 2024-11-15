@@ -77,7 +77,7 @@ int main( int argc, char **argv )
   double *sshPoi(NULL);
   cEwPoi poi;
 
-  double start = omp_get_wtime();
+  // double start = omp_get_wtime();
   double step, end;
 
   printf(HEADER);
@@ -136,24 +136,24 @@ int main( int argc, char **argv )
   struct naa_param_t input_param[] = {
   // All necessary input params for NAA
   // src und btm ersetzen durch Output von ewKernel_LoadSrc und ewKernel_LoadGrid
-    {Node, sizeof(struct GRIDNODE) * NLon * NLat},
-    {R6, sizeof(real) * (NLat + 1)},
-    {C1, sizeof(real) * (NLon + 1)},
-    {C2, sizeof(real) * (NLat + 1)},
-    {C3, sizeof(real) * (NLon + 1)},
-    {C4, sizeof(real) * (NLat + 1)},
+    {Node, sizeof(struct GRIDNODE) * NLon * NLat, true},
+    {R6, sizeof(real) * (NLat + 1), true},
+    {C1, sizeof(real) * (NLon + 1), true},
+    {C2, sizeof(real) * (NLat + 1), true},
+    {C3, sizeof(real) * (NLon + 1), true},
+    {C4, sizeof(real) * (NLat + 1), true},
     // {&Imin, sizeof(int)},
     // {&Imax, sizeof(int)},
     // {&Jmin, sizeof(int)},
     // {&Jmax, sizeof(int)},
-    {&NLon, sizeof(int)},
-    {&NLat, sizeof(int)},
-    {&Par, sizeof(EWPARAMS)},
-    {&simtime, sizeof(double)}
+    {&NLon, sizeof(int), true},
+    {&NLat, sizeof(int), true},
+    {&Par, sizeof(EWPARAMS), true},
+    {&simtime, sizeof(double), false}
   };
   struct naa_param_t output_param[] = {
     // All necessary output params for NAA
-    {Node, sizeof(struct GRIDNODE) * NLon * NLat}
+    {Node, sizeof(struct GRIDNODE) * NLon * NLat, false}
     // {&Imin, sizeof(int)},
     // {&Imax, sizeof(int)},
     // {&Jmin, sizeof(int)},
@@ -176,6 +176,7 @@ int main( int argc, char **argv )
   };
   
   // MAIN TIME LOOP
+  double start = omp_get_wtime();
   Log.print("\nStarting main loop...");
   if (Par.dtOutScrn)
     printf("Step   Model time  Elapsed,sec\n");
