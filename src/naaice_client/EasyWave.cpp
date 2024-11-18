@@ -1,8 +1,7 @@
-#include "naaice_server/naaice/naaice_ap2.h"
 #define HEADER "\neasyWave ver.2023-11-10\n"
 
 
-#include "naaice/naaice_ap2.h"
+#include "../../naaice/naaice_ap2.h"
 
 #include <stdio.h>
 #include <time.h>

@@ -7,9 +7,8 @@
 
 #include <unistd.h>
 #include <stdint.h>
-#include "naaice/naaice.h"
-// #include "naaice/debug.h"
-#include "naaice/naaice_swnaa.h"
+#include "../../naaice/naaice.h"
+#include "../../naaice/naaice_swnaa.h"
 
 #define CONNECTION_PORT 12345
 
