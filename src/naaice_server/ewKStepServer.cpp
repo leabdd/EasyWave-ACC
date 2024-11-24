@@ -33,6 +33,8 @@ struct GRIDNODE {
   int Imin, Imax, Jmin, Jmax;
 };
 
+bool first_iteration = true;
+
 static int NLon, NLat;
 static double LonMin, LonMax, LatMin, LatMax;
 static double DLon, DLat;  // steps in grad
@@ -47,6 +49,8 @@ static real *C4;
 // static int Imax;
 // static int Jmin;
 // static int Jmax;
+// struct EWPARAMS Par;
+double simtime;
 
 #define ind(j, i) ((i - 1) * NLat + j - 1)
 #define getLon(i) (LonMin + (i - 1) * DLon)
@@ -351,12 +355,9 @@ int ewKernel_Step(double mtime) {
 
 uint8_t do_procedure(struct naaice_communication_context *comm_ctx)
 {
-    printf("in do_procedure\n");
+  printf("in do_procedure\n");
 
-    
-    struct EWPARAMS Par;
-    double simtime;
-
+  if(first_iteration == true) {
     Node = reinterpret_cast<GRIDNODE *>(comm_ctx->mr_local_data[0].addr);
     R6 = reinterpret_cast<real *>(comm_ctx->mr_local_data[1].addr);
     C1 = reinterpret_cast<real *>(comm_ctx->mr_local_data[2].addr);
@@ -372,19 +373,25 @@ uint8_t do_procedure(struct naaice_communication_context *comm_ctx)
     memcpy(&NLat, comm_ctx->mr_local_data[7].addr, sizeof(int));
 
     memcpy(&Par, comm_ctx->mr_local_data[8].addr, sizeof(EWPARAMS));
-    memcpy(&simtime, comm_ctx->mr_local_data[9].addr, sizeof(double));
+    first_iteration = false;
+  }
 
-    printf("in ewKernel_Step\n");
-    ewKernel_Step(simtime);
+  memcpy(&simtime, comm_ctx->mr_local_data[9].addr, sizeof(double));
 
-    comm_ctx->mr_local_data[0].addr = reinterpret_cast<char *>(Node);
-    // memcpy(comm_ctx->mr_local_data[6].addr, &Imin, sizeof(int));
-    // memcpy(comm_ctx->mr_local_data[7].addr, &Imax, sizeof(int));
-    // memcpy(comm_ctx->mr_local_data[8].addr, &Jmin, sizeof(int));
-    // memcpy(comm_ctx->mr_local_data[9].addr, &Jmax, sizeof(int));
-    // memcpy(comm_ctx->mr_local_data[12].addr, &Par, sizeof(EWPARAMS));
+  printf("%f\n", simtime);
+  printf("%f\n", Par.timestep);
+  for (double i = simtime ; i <= simtime + Par.dtOutPoi; i += Par.timestep) {
+    //printf("in ewKernel_Step\n");
+    ewKernel_Step(i);
+  }
 
-    return 0;
+  comm_ctx->mr_local_data[0].addr = reinterpret_cast<char *>(Node);
+  // memcpy(comm_ctx->mr_local_data[6].addr, &Imin, sizeof(int));
+  // memcpy(comm_ctx->mr_local_data[7].addr, &Imax, sizeof(int));
+  // memcpy(comm_ctx->mr_local_data[8].addr, &Jmin, sizeof(int));
+  // memcpy(comm_ctx->mr_local_data[9].addr, &Jmax, sizeof(int));
+
+  return 0;
 }
 
 int main(int argc, __attribute__((unused)) char *argv[])
@@ -442,7 +449,6 @@ int main(int argc, __attribute__((unused)) char *argv[])
         if (comm_ctx->state == FINISHED) {
             break;
         }
-
 
         // Now that all data has arrived, perform the RPC.
         printf("-- Doing RPC --\n");

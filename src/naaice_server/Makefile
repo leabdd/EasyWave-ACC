@@ -24,7 +24,7 @@ easyWave_p4: EasyWave.cpp *.cpp
 easyWave_a2: EasyWave.cpp *.cpp
 	$(NVC) $(CFLAGS) $(ACCFLAGS) $(ACC_A2) $^ -o $@ 
 
-easywave_naaserver: ewKStepServer.cpp *.cpp naaice/naaice.o naaice/naaice_swnaa.o
+easywave_naaserver: ewKStepServer.cpp *.cpp ../../naaice/naaice.o ../../naaice/naaice_swnaa.o
 	$(CC) $(CFLAGS) $^ -o $@ $(LDFLAGS)
 
 clean:

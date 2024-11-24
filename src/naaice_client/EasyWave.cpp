@@ -130,8 +130,6 @@ int main( int argc, char **argv )
   ewLogParams();
   double simtime;
 
-  printf("%d", NLon);
-
   struct naa_param_t input_param[] = {
   // All necessary input params for NAA
   // src und btm ersetzen durch Output von ewKernel_LoadSrc und ewKernel_LoadGrid
@@ -183,7 +181,7 @@ int main( int argc, char **argv )
   int loop;
   double /* simtime, */ lastPoi(-Par.dtOutPoi), lastScrn(-Par.dtOutScrn), lastGrid(-Par.dtOutGrid), lastDump(0);
   
-  for (simtime = 0., loop = 1; simtime <= Par.timeMax; loop++, simtime += Par.timestep)
+  for (simtime = 0., loop = 1; simtime <= Par.timeMax; loop++, simtime += Par.dtOutPoi)
   {
 
     step = omp_get_wtime();
