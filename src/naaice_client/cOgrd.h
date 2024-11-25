@@ -85,6 +85,7 @@ private:
   int write_DSAA( const char *fname );
   int read_DSBB( const char *fname );
   int write_DSBB( const char *fname );
+  int write_DOUBLE( const char *fname );
   int read_ESRI( const char *fname );
   int write_ESRI( const char *fname );
   int read_XYZ( const char *fname );

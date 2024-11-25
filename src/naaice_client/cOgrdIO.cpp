@@ -9,7 +9,7 @@
 #define TOP2BOT -1
 #define BOT2TOP 1
 
-cOptions OptGrdFormats( 5, "DSAA | DSBB | ESRI | XYZ | GEBCO", "GoldenSoftware text | GoldenSoftware binary | ESRI (ArcGIS) text | text 3 columns | GEBCO CDL text dump from NetCDF");
+cOptions OptGrdFormats( 5, "DSAA | DSBB | DOUBLE (write only) | ESRI | XYZ | GEBCO", "GoldenSoftware text | GoldenSoftware binary | ESRI (ArcGIS) text | text 3 columns | GEBCO CDL text dump from NetCDF");
 
 
 //=========================================================================
@@ -65,6 +65,7 @@ int cOgrd::write( const char *fname, const char *fmt )
 
   if( !strincmp(fmt, "DSAA", 4) ) return write_DSAA( fname );
   else if( !strincmp(fmt, "DSBB", 4) ) return write_DSBB( fname );
+  else if( !strincmp(fmt, "Double", 6) ) return write_DOUBLE( fname );
   else if( !strincmp(fmt, "ESRI", 4) ) return write_ESRI( fname );
   else if( !strincmp(fmt, "XYZ", 3) ) return write_XYZ( fname );
   else if( !strincmp(fmt, "GEBCO", 8) ) return Err.post("cOgrd::write: cannot make output in GEBCO format");
@@ -230,6 +231,43 @@ int cOgrd::write_DSBB( const char *fname )
     for( i=0; i<nx; i++ ) {
       r4buf = (float)val[idx(i,j)];
       fwrite( &r4buf, sizeof(float), 1, fp );
+    }
+  }
+
+  fclose( fp );
+
+  return 0;
+}
+
+//=========================================================================
+// Write Double Binary File
+int cOgrd::write_DOUBLE( const char *fname )
+{
+  FILE *fp;
+  int i2buf;
+  double r4buf;
+  double vmin,vmax;
+  int i,j;
+
+  char *f_name = new char [strlen(fname)+5];
+  sprintf( f_name, "%s.grd", fname );
+  fp = fopen( f_name, "wb" );
+  delete [] f_name;
+
+  i2buf = nx; fwrite( &i2buf, sizeof(int), 1, fp );
+  i2buf = ny; fwrite( &i2buf, sizeof(int), 1, fp );
+  fwrite( &xmin, sizeof(double), 1, fp );
+  fwrite( &xmax, sizeof(double), 1, fp );
+  fwrite( &ymin, sizeof(double), 1, fp );
+  fwrite( &ymax, sizeof(double), 1, fp );
+  getExtrema( vmin, vmax );
+  fwrite( &vmin, sizeof(double), 1, fp );
+  fwrite( &vmax, sizeof(double), 1, fp );
+
+  for( j=0; j<ny; j++ ) {
+    for( i=0; i<nx; i++ ) {
+      r4buf = val[idx(i,j)];
+      fwrite( &r4buf, sizeof(double), 1, fp );
     }
   }
 

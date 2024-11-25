@@ -380,9 +380,12 @@ uint8_t do_procedure(struct naaice_communication_context *comm_ctx)
 
   printf("%f\n", simtime);
   printf("%f\n", Par.timestep);
-  for (double i = simtime ; i <= simtime + Par.dtOutPoi; i += Par.timestep) {
+  for (double i = simtime ; i < simtime + Par.dtOutPoi; i += Par.timestep) {
     //printf("in ewKernel_Step\n");
     ewKernel_Step(i);
+    if (i >= Par.timeMax) {
+      break;
+    }
   }
 
   comm_ctx->mr_local_data[0].addr = reinterpret_cast<char *>(Node);
