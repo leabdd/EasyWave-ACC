@@ -76,7 +76,7 @@ int main( int argc, char **argv )
   double *sshPoi(NULL);
   cEwPoi poi;
 
-  // double start = omp_get_wtime();
+  double start = omp_get_wtime();
   double step, end;
 
   printf(HEADER);
@@ -132,29 +132,28 @@ int main( int argc, char **argv )
 
   struct naa_param_t input_param[] = {
   // All necessary input params for NAA
-  // src und btm ersetzen durch Output von ewKernel_LoadSrc und ewKernel_LoadGrid
     {Node, sizeof(struct GRIDNODE) * NLon * NLat, true},
+    {&Imin, sizeof(int), true},
+    {&Imax, sizeof(int), true},
+    {&Jmin, sizeof(int), true},
+    {&Jmax, sizeof(int), true},
+    {&NLon, sizeof(int), true},
+    {&NLat, sizeof(int), true},
     {R6, sizeof(real) * (NLat + 1), true},
     {C1, sizeof(real) * (NLon + 1), true},
     {C2, sizeof(real) * (NLat + 1), true},
     {C3, sizeof(real) * (NLon + 1), true},
     {C4, sizeof(real) * (NLat + 1), true},
-    // {&Imin, sizeof(int)},
-    // {&Imax, sizeof(int)},
-    // {&Jmin, sizeof(int)},
-    // {&Jmax, sizeof(int)},
-    {&NLon, sizeof(int), true},
-    {&NLat, sizeof(int), true},
     {&Par, sizeof(EWPARAMS), true},
     {&simtime, sizeof(double), false}
   };
   struct naa_param_t output_param[] = {
     // All necessary output params for NAA
-    {Node, sizeof(struct GRIDNODE) * NLon * NLat, false}
-    // {&Imin, sizeof(int)},
-    // {&Imax, sizeof(int)},
-    // {&Jmin, sizeof(int)},
-    // {&Jmax, sizeof(int)},
+    {Node, sizeof(struct GRIDNODE) * NLon * NLat, false},
+    {&Imin, sizeof(int), false},
+    {&Imax, sizeof(int),false},
+    {&Jmin, sizeof(int), false},
+    {&Jmax, sizeof(int), false},
   };
 
   // Setting up NAA 
@@ -165,23 +164,21 @@ int main( int argc, char **argv )
     return -1;
   }
 
-  if (naa_create(1, input_param, 10, output_param, 1, handle))
+  if (naa_create(1, input_param, 14, output_param, 5, handle))
   {
-    perror("Error occurred during naa_create. Exiting.\n");
-    //fprintf(stderr, "Error durning naa_create. Exiting.\n");
+    fprintf(stderr, "Error durning naa_create. Exiting.\n");
     return -1;
   };
   
   // MAIN TIME LOOP
-  double start = omp_get_wtime();
   Log.print("\nStarting main loop...");
   if (Par.dtOutScrn)
     printf("Step   Model time  Elapsed,sec\n");
 
   int loop;
-  double /* simtime, */ lastPoi(-Par.dtOutPoi), lastScrn(-Par.dtOutScrn), lastGrid(-Par.dtOutGrid), lastDump(0);
+  double lastPoi(-Par.dtOutPoi), lastScrn(-Par.dtOutScrn), lastGrid(-Par.dtOutGrid), lastDump(0);
   
-  for (simtime = 0., loop = 1; simtime <= Par.timeMax; loop++, simtime += Par.dtOutPoi)
+  for (simtime = 0., loop = 1; simtime <= Par.timeMax; loop++, simtime += Par.dtOutGrid)
   {
 
     step = omp_get_wtime();
@@ -193,17 +190,12 @@ int main( int argc, char **argv )
       lastScrn = simtime;
     }
 
-    // ewKernel_Step( simtime );
     if (naa_invoke(handle))
     {
       fprintf(stderr, "Error durning naa_invoke. Exiting.\n");
       return -1;
     }
-    //bool flag = false;
     struct naa_status status;
-    // while(!flag){
-    //  naa_test(handle,&flag, &status);
-    // }
     naa_wait(handle, &status);
 
     // 2D output
@@ -249,7 +241,6 @@ int main( int argc, char **argv )
 
   end = omp_get_wtime();
 
-  // Log.print("Success! Elapsed time %.1f sec\n", ((float)clock())/CLOCKS_PER_SEC );
   Log.print("Success! Elapsed time %.1f sec\n", ((float)(end-start) ));
 
   delete [] sshPoi;

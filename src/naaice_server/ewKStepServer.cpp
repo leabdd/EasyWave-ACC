@@ -30,7 +30,6 @@ typedef double real;
 
 struct GRIDNODE {
   real v[MAX_VARS_PER_NODE];
-  int Imin, Imax, Jmin, Jmax;
 };
 
 bool first_iteration = true;
@@ -45,11 +44,10 @@ static real *C1;
 static real *C2;
 static real *C3;
 static real *C4;
-// static int Imin;
-// static int Imax;
-// static int Jmin;
-// static int Jmax;
-// struct EWPARAMS Par;
+static int Imin;
+static int Imax;
+static int Jmin;
+static int Jmax;
 double simtime;
 
 #define ind(j, i) ((i - 1) * NLat + j - 1)
@@ -71,24 +69,15 @@ int ewKernel_Step(double mtime) {
   real absH;
   struct GRIDNODE *nod;
 
-#ifdef _OPENACC
-  bool Imin_enlarge = false;
-  bool Imax_enlarge = false;
-  bool Jmin_enlarge = false;
-  bool Jmax_enlarge = false;
-#else
   int enlarge = 0;
-#endif
 
   double local_clipThreshold = Par.sshClipThreshold;
   double local_arrivalThreshold = Par.sshArrivalThreshold;
 
   // sea floor topography (mass conservation)
   #pragma omp parallel for default(shared) private(i,j,nod,absH)
-  // parallizes 2 Loops into 1 with collapse to gain performance
-  #pragma acc parallel loop collapse(2) present(Node, R6, Imin, Imax, Jmin, Jmax)
-  for (i = Node->Imin; i <= Node->Imax; i++) {
-    for (j = Node->Jmin; j <= Node->Jmax; j++) {
+  for (i = Imin; i <= Imax; i++) {
+    for (j = Jmin; j <= Jmax; j++) {
       nod = &Node[ind(j, i)];
 
       if (nod->v[iD] < 0) continue;
@@ -111,9 +100,7 @@ int ewKernel_Step(double mtime) {
 
   // open bondary conditions
 
-  // async to gain speed because the loops dont affect each other
-  if (Node->Jmin <= 2) {
-    #pragma acc parallel loop present(Node, C1) async
+  if (Jmin <= 2) {
     for (i = 2; i <= (NLon - 1); i++) {
       nod = &Node[ind(1, i)];
       nod->v[iH] = sqrt(pow(nod->v[iN], 2.) +
@@ -123,8 +110,7 @@ int ewKernel_Step(double mtime) {
     }
   }
   
-  if (Node->Imin <= 2) {
-    #pragma acc parallel loop present(Node, C2) async
+  if (Imin <= 2) {
     for (j = 2; j <= (NLat - 1); j++) {
       nod = &Node[ind(j, 1)];
       nod->v[iH] = sqrt(pow(nod->v[iM], 2.) +
@@ -134,8 +120,7 @@ int ewKernel_Step(double mtime) {
     }
   }
 
-  if (Node->Jmax >= (NLat - 1)) {
-    #pragma acc parallel loop present(Node, C3) async
+  if (Jmax >= (NLat - 1)) {
     for (i = 2; i <= (NLon - 1); i++) {
       nod = &Node[ind(NLat, i)];
       nod->v[iH] = sqrt(pow(nodD->v[iN], 2.) +
@@ -145,8 +130,7 @@ int ewKernel_Step(double mtime) {
     }
   }
 
-  if (Node->Imax >= (NLon - 1)) {
-    #pragma acc parallel loop present(Node, C4) async
+  if (Imax >= (NLon - 1)) {
     for (j = 2; j <= (NLat - 1); j++) {
       nod = &Node[ind(j, NLon)];
       nod->v[iH] = sqrt(pow(nodL->v[iM], 2.) +
@@ -156,8 +140,7 @@ int ewKernel_Step(double mtime) {
     }
   }
 
-  if (Node->Jmin <= 2) {
-    #pragma acc parallel present(Node, C1) async
+  if (Jmin <= 2) {
     {
       nod = &Node[ind(1, 1)];
       nod->v[iH] = sqrt(pow(nod->v[iM], 2.) + pow(nod->v[iN], 2.)) * C1[1];
@@ -168,8 +151,7 @@ int ewKernel_Step(double mtime) {
     }
   }
 
-  if (Node->Jmin >= (NLat - 1)) {
-    #pragma acc parallel present(Node, C3) async
+  if (Jmin >= (NLat - 1)) {
     {
       nod = &Node[ind(NLat, 1)];
       nod->v[iH] = sqrt(pow(nod->v[iM], 2.) + pow(nodD->v[iN], 2.)) * C3[1];
@@ -179,15 +161,11 @@ int ewKernel_Step(double mtime) {
       if (nodD->v[iN] < 0) nod->v[iH] = -nod->v[iH];
     }
   }
-  // wait to sync the async blocks for moment conservation
-  #pragma acc wait
 
   // moment conservation
   #pragma omp parallel for default(shared) private(i,j,nod)
-  // parallizes 2 Loops into 1 with collapse to gain performance
-  #pragma acc parallel loop collapse(2) present(Node, Imin, Imax, Jmin, Jmax)
-  for (i = Node->Imin; i <= Node->Imax; i++) {
-    for (j = Node->Jmin; j <= Node->Jmax; j++) {
+  for (i = Imin; i <= Imax; i++) {
+    for (j = Jmin; j <= Jmax; j++) {
       nod = &Node[ind(j, i)];
 
       if (nod->v[iD] > 0 && nodR->v[iD] > 0) {
@@ -202,154 +180,74 @@ int ewKernel_Step(double mtime) {
 
   // open boundaries
 
-  // async to gain speed because the loops dont affect each other
-  if (Node->Jmin <= 2) { 
-    #pragma acc parallel loop present(Node) async
+  if (Jmin <= 2) { 
     for (i = 1; i <= (NLon - 1); i++) {
       nod = &Node[ind(1, i)];
       nod->v[iM] = nod->v[iM] - nod->v[iR2] * (nodR->v[iH] - nod->v[iH]);
     }
   }
 
-  if (Node->Imin <= 2) {
-    #pragma acc parallel loop present(Node) async 
+  if (Imin <= 2) {
     for (j = 1; j <= NLat; j++) {
       nod = &Node[ind(j, 1)];
       nod->v[iM] = nod->v[iM] - nod->v[iR2] * (nodR->v[iH] - nod->v[iH]);
     }
   }
 
-  if (Node->Jmax >= (NLat - 1)) {
-    #pragma acc parallel loop present(Node) async 
+  if (Jmax >= (NLat - 1)) {
     for (i = 1; i <= (NLon - 1); i++) {
       nod = &Node[ind(NLat, i)];
       nod->v[iM] = nod->v[iM] - nod->v[iR2] * (nodR->v[iH] - nod->v[iH]);
     }
   }
 
-  if (Node->Imin <= 2) {
-    #pragma acc parallel loop present(Node) async 
+  if (Imin <= 2) {
     for (j = 1; j <= (NLat - 1); j++) {
       nod = &Node[ind(j, 1)];
       nod->v[iN] = nod->v[iN] - nod->v[iR4] * (nodU->v[iH] - nod->v[iH]);
     }
   }
 
-  if (Node->Jmin <= 2) {
-    #pragma acc parallel loop present(Node) async
+  if (Jmin <= 2) {
     for (i = 1; i <= NLon; i++) {
       nod = &Node[ind(1, i)];
       nod->v[iN] = nod->v[iN] - nod->v[iR4] * (nodU->v[iH] - nod->v[iH]);
     }
   }
 
-  if (Node->Imax >= (NLon - 1)) {
-    #pragma acc parallel loop present(Node) async 
+  if (Imax >= (NLon - 1)) {
     for (j = 1; j <= (NLat - 1); j++) {
       nod = &Node[ind(j, NLon)];
       nod->v[iN] = nod->v[iN] - nod->v[iR4] * (nodU->v[iH] - nod->v[iH]);
     }
   }
-  // wait to sync the async blocks for calculating area
-  #pragma acc wait
 
   // calculation area for the next step
-
-// a different version because OpenACC cant break out of parallel regions
-// async to gain speed because the loops dont affect each other
-
-/* #ifdef _OPENACC
-  if (Imin > 2) {
-    #pragma acc parallel loop present(Node) reduction(max : Imin_enlarge) async 
-    for (j = Jmin; j <= Jmax; j++) {
-      if (fabs(Node[ind(j, Imin + 2)].v[iH]) > local_clipThreshold) {
-        Imin_enlarge = true;
-      }
+  if( Imin > 2 ) {
+    for( enlarge=0, j=Jmin; j<=Jmax; j++ ) {
+      if( fabs(Node[ind(j,Imin+2)].v[iH]) > Par.sshClipThreshold ) { enlarge = 1; break; }
     }
+    if( enlarge ) { Imin--; if( Imin < 2 ) Imin = 2; }
   }
-
-  if (Imax < (NLon - 1)) {
-    #pragma acc parallel loop present(Node) reduction(max : Imax_enlarge) async 
-    for (j = Jmin; j <= Jmax; j++) {
-      if (fabs(Node[ind(j, Imax - 2)].v[iH]) > local_clipThreshold) {
-        Imax_enlarge = true;
-      }
+  if( Imax < (NLon-1) ) {
+    for( enlarge=0, j=Jmin; j<=Jmax; j++ ) {
+      if( fabs(Node[ind(j,Imax-2)].v[iH]) > Par.sshClipThreshold ) { enlarge = 1; break; }
     }
+    if( enlarge ) { Imax++; if( Imax > (NLon-1) ) Imax = NLon-1; }
   }
-
-  if (Jmin > 2) {
-    #pragma acc parallel loop present(Node) reduction(max : Jmin_enlarge) async 
-    for (i = Imin; i <= Imax; i++) {
-      if (fabs(Node[ind(Jmin + 2, i)].v[iH]) > local_clipThreshold) {
-          Jmin_enlarge = true;
-      }
+  if( Jmin > 2 ) {
+    for( enlarge=0, i=Imin; i<=Imax; i++ ) {
+      if( fabs(Node[ind(Jmin+2,i)].v[iH]) > Par.sshClipThreshold ) { enlarge = 1; break; }
     }
+    if( enlarge ) { Jmin--; if( Jmin < 2 ) Jmin = 2; }
   }
-
-  if (Jmax < (NLat - 1)) {
-    #pragma acc parallel loop present(Node) reduction(max : Jmax_enlarge) async 
-    for (i = Imin; i <= Imax; i++) {
-      if (fabs(Node[ind(Jmax - 2, i)].v[iH]) > local_clipThreshold) {
-        Jmax_enlarge = true;
-      }
-      
+  if( Jmax < (NLat-1) ) {
+    for( enlarge=0, i=Imin; i<=Imax; i++ ) {
+      if( fabs(Node[ind(Jmax-2,i)].v[iH]) > Par.sshClipThreshold ) { enlarge = 1; break; }
     }
-  }
-  // wait to sync before enlarge
-  #pragma acc wait
-
-  if (Imin_enlarge) {
-    Imin--;
-    if (Imin < 2) Imin = 2;
-    #pragma acc update device(Imin)
+    if( enlarge ) { Jmax++; if( Jmax > (NLat-1) ) Jmax = NLat-1; }
   }
 
-  if (Imax_enlarge) {
-    Imax++;
-    if (Imax > (NLon - 1)) Imax = NLon - 1;
-    #pragma acc update device(Imax)
-  }
-
-  if (Jmin_enlarge) {
-    Jmin--;
-    if (Jmin < 2) Jmin = 2;
-    #pragma acc update device(Jmin)
-  }
-
-  if (Jmax_enlarge) {
-    Jmax++;
-    if (Jmax > (NLat - 1)) Jmax = NLat - 1;
-    #pragma acc update device(Jmax)
-  }
-
-#else */
-
-  // OMP version can break in loops and so is much shorter
-  if( Node->Imin > 2 ) {
-    for( enlarge=0, j=Node->Jmin; j<=Node->Jmax; j++ ) {
-      if( fabs(Node[ind(j,Node->Imin+2)].v[iH]) > Par.sshClipThreshold ) { enlarge = 1; break; }
-    }
-    if( enlarge ) { Node->Imin--; if( Node->Imin < 2 ) Node->Imin = 2; }
-  }
-  if( Node->Imax < (NLon-1) ) {
-    for( enlarge=0, j=Node->Jmin; j<=Node->Jmax; j++ ) {
-      if( fabs(Node[ind(j,Node->Imax-2)].v[iH]) > Par.sshClipThreshold ) { enlarge = 1; break; }
-    }
-    if( enlarge ) { Node->Imax++; if( Node->Imax > (NLon-1) ) Node->Imax = NLon-1; }
-  }
-  if( Node->Jmin > 2 ) {
-    for( enlarge=0, i=Node->Imin; i<=Node->Imax; i++ ) {
-      if( fabs(Node[ind(Node->Jmin+2,i)].v[iH]) > Par.sshClipThreshold ) { enlarge = 1; break; }
-    }
-    if( enlarge ) { Node->Jmin--; if( Node->Jmin < 2 ) Node->Jmin = 2; }
-  }
-  if( Node->Jmax < (NLat-1) ) {
-    for( enlarge=0, i=Node->Imin; i<=Node->Imax; i++ ) {
-      if( fabs(Node[ind(Node->Jmax-2,i)].v[iH]) > Par.sshClipThreshold ) { enlarge = 1; break; }
-    }
-    if( enlarge ) { Node->Jmax++; if( Node->Jmax > (NLat-1) ) Node->Jmax = NLat-1; }
-  }
-// #endif
   return 0;
 }
 
@@ -357,42 +255,44 @@ uint8_t do_procedure(struct naaice_communication_context *comm_ctx)
 {
   printf("in do_procedure\n");
 
+  // Copy single_send data only in the first iteration 
   if(first_iteration == true) {
     Node = reinterpret_cast<GRIDNODE *>(comm_ctx->mr_local_data[0].addr);
-    R6 = reinterpret_cast<real *>(comm_ctx->mr_local_data[1].addr);
-    C1 = reinterpret_cast<real *>(comm_ctx->mr_local_data[2].addr);
-    C2 = reinterpret_cast<real *>(comm_ctx->mr_local_data[3].addr);
-    C3 = reinterpret_cast<real *>(comm_ctx->mr_local_data[4].addr);
-    C4 = reinterpret_cast<real *>(comm_ctx->mr_local_data[5].addr);
-    
-    // memcpy(&Imin, comm_ctx->mr_local_data[6].addr, sizeof(int));
-    // memcpy(&Imax, comm_ctx->mr_local_data[7].addr, sizeof(int));
-    // memcpy(&Jmin, comm_ctx->mr_local_data[8].addr, sizeof(int));
-    // memcpy(&Jmax, comm_ctx->mr_local_data[9].addr, sizeof(int));
-    memcpy(&NLon, comm_ctx->mr_local_data[6].addr, sizeof(int));
-    memcpy(&NLat, comm_ctx->mr_local_data[7].addr, sizeof(int));
+    memcpy(&Imin, comm_ctx->mr_local_data[1].addr, sizeof(int));
+    memcpy(&Imax, comm_ctx->mr_local_data[2].addr, sizeof(int));
+    memcpy(&Jmin, comm_ctx->mr_local_data[3].addr, sizeof(int));
+    memcpy(&Jmax, comm_ctx->mr_local_data[4].addr, sizeof(int));
 
-    memcpy(&Par, comm_ctx->mr_local_data[8].addr, sizeof(EWPARAMS));
+    memcpy(&NLon, comm_ctx->mr_local_data[5].addr, sizeof(int));
+    memcpy(&NLat, comm_ctx->mr_local_data[6].addr, sizeof(int));
+
+    R6 = reinterpret_cast<real *>(comm_ctx->mr_local_data[7].addr);
+    C1 = reinterpret_cast<real *>(comm_ctx->mr_local_data[8].addr);
+    C2 = reinterpret_cast<real *>(comm_ctx->mr_local_data[9].addr);
+    C3 = reinterpret_cast<real *>(comm_ctx->mr_local_data[10].addr);
+    C4 = reinterpret_cast<real *>(comm_ctx->mr_local_data[11].addr);
+
+    memcpy(&Par, comm_ctx->mr_local_data[12].addr, sizeof(EWPARAMS));
     first_iteration = false;
   }
 
-  memcpy(&simtime, comm_ctx->mr_local_data[9].addr, sizeof(double));
+  memcpy(&simtime, comm_ctx->mr_local_data[13].addr, sizeof(double));
 
-  printf("%f\n", simtime);
-  printf("%f\n", Par.timestep);
-  for (double i = simtime ; i < simtime + Par.dtOutPoi; i += Par.timestep) {
-    //printf("in ewKernel_Step\n");
+  // For Loop on NAA to decrease the amount of data transfer
+  for (double i = simtime ; i < simtime + Par.dtOutGrid; i += Par.timestep) {
+    printf("in ewKernel_Step\n");
     ewKernel_Step(i);
     if (i >= Par.timeMax) {
       break;
     }
   }
 
+  // Copy back the data to the host for Output
   comm_ctx->mr_local_data[0].addr = reinterpret_cast<char *>(Node);
-  // memcpy(comm_ctx->mr_local_data[6].addr, &Imin, sizeof(int));
-  // memcpy(comm_ctx->mr_local_data[7].addr, &Imax, sizeof(int));
-  // memcpy(comm_ctx->mr_local_data[8].addr, &Jmin, sizeof(int));
-  // memcpy(comm_ctx->mr_local_data[9].addr, &Jmax, sizeof(int));
+  memcpy(comm_ctx->mr_local_data[1].addr, &Imin, sizeof(int));
+  memcpy(comm_ctx->mr_local_data[2].addr, &Imax, sizeof(int));
+  memcpy(comm_ctx->mr_local_data[3].addr, &Jmin, sizeof(int));
+  memcpy(comm_ctx->mr_local_data[4].addr, &Jmax, sizeof(int));
 
   return 0;
 }
