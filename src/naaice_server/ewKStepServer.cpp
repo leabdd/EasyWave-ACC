@@ -1,26 +1,28 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <math.h>
+#include <string.h>
 
 #include "utilits.h"
 #include "cOgrd.h"
 #include "easywave.h"
 
-#include <unistd.h>
-#include <stdint.h>
 #include "../../naaice/naaice.h"
 #include "../../naaice/naaice_swnaa.h"
+#include <stdint.h>
+#include <unistd.h>
 
 #define CONNECTION_PORT 12345
 
-#define Re 6384.e+3   // Earth radius
-#define Gravity 9.81  // gravity acceleration
+#define Re 6384.e+3  // Earth radius
+#define Gravity 9.81 // gravity acceleration
 
 #define MAX_VARS_PER_NODE 9
 #define iD 0
-#define iH 1     // Height
-#define iHmax 2  // Max height
-#define iM 3     // Discharge flux in latitude (lambda)
-#define iN 4     // Discharge flux in longitude (theta)
+#define iH 1    // Height
+#define iHmax 2 // Max height
+#define iM 3    // Discharge flux in latitude (lambda)
+#define iN 4    // Discharge flux in longitude (theta)
 #define iR1 5
 #define iR2 6
 #define iR4 7
@@ -36,10 +38,10 @@ bool first_iteration = true;
 
 static int NLon, NLat;
 static double LonMin, LonMax, LatMin, LatMax;
-static double DLon, DLat;  // steps in grad
-static double Dx, Dy;      // steps in m, dx must be multiplied by cos(y) before use
+static double DLon, DLat; // steps in grad
+static double Dx, Dy; // steps in m, dx must be multiplied by cos(y) before use
 static struct GRIDNODE *Node;
-static real *R6;  // cos(theta)
+static real *R6; // cos(theta)
 static real *C1;
 static real *C2;
 static real *C3;
@@ -61,7 +63,7 @@ double simtime;
 #define nodRD (nod + NLat - 1)
 #define nodLU (nod - NLat + 1)
 
-#define vTime(i, j) Node[((i)-1) * NLat + (j)-1].v[iTime]
+#define vTime(i, j) Node[((i) - 1) * NLat + (j) - 1].v[iTime]
 
 int ewKernel_Step(double mtime) {
 
@@ -74,29 +76,32 @@ int ewKernel_Step(double mtime) {
   double local_clipThreshold = Par.sshClipThreshold;
   double local_arrivalThreshold = Par.sshArrivalThreshold;
 
-  // sea floor topography (mass conservation)
-  #pragma omp parallel for default(shared) private(i,j,nod,absH)
+// sea floor topography (mass conservation)
+#pragma omp parallel for default(shared) private(i, j, nod, absH)
   for (i = Imin; i <= Imax; i++) {
     for (j = Jmin; j <= Jmax; j++) {
       nod = &Node[ind(j, i)];
 
-      if (nod->v[iD] < 0) continue;
+      if (nod->v[iD] < 0)
+        continue;
 
-      nod->v[iH] = nod->v[iH] - nod->v[iR1] * (nod->v[iM] - nodL->v[iM] +
-                                                nod->v[iN] * R6[j] -
-                                                nodD->v[iN] * R6[j - 1]);
+      nod->v[iH] = nod->v[iH] -
+                   nod->v[iR1] * (nod->v[iM] - nodL->v[iM] +
+                                  nod->v[iN] * R6[j] - nodD->v[iN] * R6[j - 1]);
 
       absH = fabs(nod->v[iH]);
 
-      if (absH < local_clipThreshold) nod->v[iH] = 0.;
+      if (absH < local_clipThreshold)
+        nod->v[iH] = 0.;
 
-      if (nod->v[iH] > nod->v[iHmax]) nod->v[iHmax] = nod->v[iH];
+      if (nod->v[iH] > nod->v[iHmax])
+        nod->v[iHmax] = nod->v[iH];
 
       if (local_arrivalThreshold && nod->v[iTime] < 0 &&
           absH > local_arrivalThreshold)
         nod->v[iTime] = (real)mtime;
     }
-  } 
+  }
 
   // open bondary conditions
 
@@ -105,18 +110,20 @@ int ewKernel_Step(double mtime) {
       nod = &Node[ind(1, i)];
       nod->v[iH] = sqrt(pow(nod->v[iN], 2.) +
                         0.25 * pow((nod->v[iM] + nodL->v[iM]), 2.)) *
-                  C1[i];
-      if (nod->v[iN] > 0) nod->v[iH] = -nod->v[iH];
+                   C1[i];
+      if (nod->v[iN] > 0)
+        nod->v[iH] = -nod->v[iH];
     }
   }
-  
+
   if (Imin <= 2) {
     for (j = 2; j <= (NLat - 1); j++) {
       nod = &Node[ind(j, 1)];
       nod->v[iH] = sqrt(pow(nod->v[iM], 2.) +
                         0.25 * pow((nod->v[iN] + nodD->v[iN]), 2.)) *
-                  C2[j];
-      if (nod->v[iM] > 0) nod->v[iH] = -nod->v[iH];
+                   C2[j];
+      if (nod->v[iM] > 0)
+        nod->v[iH] = -nod->v[iH];
     }
   }
 
@@ -125,8 +132,9 @@ int ewKernel_Step(double mtime) {
       nod = &Node[ind(NLat, i)];
       nod->v[iH] = sqrt(pow(nodD->v[iN], 2.) +
                         0.25 * pow((nod->v[iM] + nodD->v[iM]), 2.)) *
-                  C3[i];
-      if (nodD->v[iN] < 0) nod->v[iH] = -nod->v[iH];
+                   C3[i];
+      if (nodD->v[iN] < 0)
+        nod->v[iH] = -nod->v[iH];
     }
   }
 
@@ -135,8 +143,9 @@ int ewKernel_Step(double mtime) {
       nod = &Node[ind(j, NLon)];
       nod->v[iH] = sqrt(pow(nodL->v[iM], 2.) +
                         0.25 * pow((nod->v[iN] + nodD->v[iN]), 2.)) *
-                  C4[j];
-      if (nodL->v[iM] < 0) nod->v[iH] = -nod->v[iH];
+                   C4[j];
+      if (nodL->v[iM] < 0)
+        nod->v[iH] = -nod->v[iH];
     }
   }
 
@@ -144,10 +153,12 @@ int ewKernel_Step(double mtime) {
     {
       nod = &Node[ind(1, 1)];
       nod->v[iH] = sqrt(pow(nod->v[iM], 2.) + pow(nod->v[iN], 2.)) * C1[1];
-      if (nod->v[iN] > 0) nod->v[iH] = -nod->v[iH];
+      if (nod->v[iN] > 0)
+        nod->v[iH] = -nod->v[iH];
       nod = &Node[ind(1, NLon)];
       nod->v[iH] = sqrt(pow(nodL->v[iM], 2.) + pow(nod->v[iN], 2.)) * C1[NLon];
-      if (nod->v[iN] > 0) nod->v[iH] = -nod->v[iH];
+      if (nod->v[iN] > 0)
+        nod->v[iH] = -nod->v[iH];
     }
   }
 
@@ -155,15 +166,17 @@ int ewKernel_Step(double mtime) {
     {
       nod = &Node[ind(NLat, 1)];
       nod->v[iH] = sqrt(pow(nod->v[iM], 2.) + pow(nodD->v[iN], 2.)) * C3[1];
-      if (nodD->v[iN] < 0) nod->v[iH] = -nod->v[iH];
+      if (nodD->v[iN] < 0)
+        nod->v[iH] = -nod->v[iH];
       nod = &Node[ind(NLat, NLon)];
       nod->v[iH] = sqrt(pow(nodL->v[iM], 2.) + pow(nodD->v[iN], 2.)) * C3[NLon];
-      if (nodD->v[iN] < 0) nod->v[iH] = -nod->v[iH];
+      if (nodD->v[iN] < 0)
+        nod->v[iH] = -nod->v[iH];
     }
   }
 
-  // moment conservation
-  #pragma omp parallel for default(shared) private(i,j,nod)
+// moment conservation
+#pragma omp parallel for default(shared) private(i, j, nod)
   for (i = Imin; i <= Imax; i++) {
     for (j = Jmin; j <= Jmax; j++) {
       nod = &Node[ind(j, i)];
@@ -176,11 +189,11 @@ int ewKernel_Step(double mtime) {
         nod->v[iN] = nod->v[iN] - nod->v[iR4] * (nodU->v[iH] - nod->v[iH]);
       }
     }
-  } 
+  }
 
   // open boundaries
 
-  if (Jmin <= 2) { 
+  if (Jmin <= 2) {
     for (i = 1; i <= (NLon - 1); i++) {
       nod = &Node[ind(1, i)];
       nod->v[iM] = nod->v[iM] - nod->v[iR2] * (nodR->v[iH] - nod->v[iH]);
@@ -223,40 +236,66 @@ int ewKernel_Step(double mtime) {
   }
 
   // calculation area for the next step
-  if( Imin > 2 ) {
-    for( enlarge=0, j=Jmin; j<=Jmax; j++ ) {
-      if( fabs(Node[ind(j,Imin+2)].v[iH]) > Par.sshClipThreshold ) { enlarge = 1; break; }
+  if (Imin > 2) {
+    for (enlarge = 0, j = Jmin; j <= Jmax; j++) {
+      if (fabs(Node[ind(j, Imin + 2)].v[iH]) > Par.sshClipThreshold) {
+        enlarge = 1;
+        break;
+      }
     }
-    if( enlarge ) { Imin--; if( Imin < 2 ) Imin = 2; }
+    if (enlarge) {
+      Imin--;
+      if (Imin < 2)
+        Imin = 2;
+    }
   }
-  if( Imax < (NLon-1) ) {
-    for( enlarge=0, j=Jmin; j<=Jmax; j++ ) {
-      if( fabs(Node[ind(j,Imax-2)].v[iH]) > Par.sshClipThreshold ) { enlarge = 1; break; }
+  if (Imax < (NLon - 1)) {
+    for (enlarge = 0, j = Jmin; j <= Jmax; j++) {
+      if (fabs(Node[ind(j, Imax - 2)].v[iH]) > Par.sshClipThreshold) {
+        enlarge = 1;
+        break;
+      }
     }
-    if( enlarge ) { Imax++; if( Imax > (NLon-1) ) Imax = NLon-1; }
+    if (enlarge) {
+      Imax++;
+      if (Imax > (NLon - 1))
+        Imax = NLon - 1;
+    }
   }
-  if( Jmin > 2 ) {
-    for( enlarge=0, i=Imin; i<=Imax; i++ ) {
-      if( fabs(Node[ind(Jmin+2,i)].v[iH]) > Par.sshClipThreshold ) { enlarge = 1; break; }
+  if (Jmin > 2) {
+    for (enlarge = 0, i = Imin; i <= Imax; i++) {
+      if (fabs(Node[ind(Jmin + 2, i)].v[iH]) > Par.sshClipThreshold) {
+        enlarge = 1;
+        break;
+      }
     }
-    if( enlarge ) { Jmin--; if( Jmin < 2 ) Jmin = 2; }
+    if (enlarge) {
+      Jmin--;
+      if (Jmin < 2)
+        Jmin = 2;
+    }
   }
-  if( Jmax < (NLat-1) ) {
-    for( enlarge=0, i=Imin; i<=Imax; i++ ) {
-      if( fabs(Node[ind(Jmax-2,i)].v[iH]) > Par.sshClipThreshold ) { enlarge = 1; break; }
+  if (Jmax < (NLat - 1)) {
+    for (enlarge = 0, i = Imin; i <= Imax; i++) {
+      if (fabs(Node[ind(Jmax - 2, i)].v[iH]) > Par.sshClipThreshold) {
+        enlarge = 1;
+        break;
+      }
     }
-    if( enlarge ) { Jmax++; if( Jmax > (NLat-1) ) Jmax = NLat-1; }
+    if (enlarge) {
+      Jmax++;
+      if (Jmax > (NLat - 1))
+        Jmax = NLat - 1;
+    }
   }
 
   return 0;
 }
 
-uint8_t do_procedure(struct naaice_communication_context *comm_ctx)
-{
-  printf("in do_procedure\n");
+uint8_t do_procedure(struct naaice_communication_context *comm_ctx) {
 
-  // Copy single_send data only in the first iteration 
-  if(first_iteration == true) {
+  // Copy single_send data only in the first iteration
+  if (first_iteration == true) {
     Node = reinterpret_cast<GRIDNODE *>(comm_ctx->mr_local_data[0].addr);
     memcpy(&Imin, comm_ctx->mr_local_data[1].addr, sizeof(int));
     memcpy(&Imax, comm_ctx->mr_local_data[2].addr, sizeof(int));
@@ -279,8 +318,7 @@ uint8_t do_procedure(struct naaice_communication_context *comm_ctx)
   memcpy(&simtime, comm_ctx->mr_local_data[13].addr, sizeof(double));
 
   // For Loop on NAA to decrease the amount of data transfer
-  for (double i = simtime ; i < simtime + Par.dtOutGrid; i += Par.timestep) {
-    printf("in ewKernel_Step\n");
+  for (double i = simtime; i < simtime + Par.dtOutGrid; i += Par.timestep) {
     ewKernel_Step(i);
     if (i >= Par.timeMax) {
       break;
@@ -297,86 +335,74 @@ uint8_t do_procedure(struct naaice_communication_context *comm_ctx)
   return 0;
 }
 
-int main(int argc, __attribute__((unused)) char *argv[])
-{
+int main(int argc, __attribute__((unused)) char *argv[]) {
 
-    // Handle command line arguments.
-    printf("-- Handling Command Line Arguments --\n");
-    if (argc != 1)
-    {
-        fprintf(stderr,
-                "Server should be called without arguments.\n");
-        return -1;
+  // Handle command line arguments.
+  printf("-- Handling Command Line Arguments --\n");
+  if (argc != 1) {
+    fprintf(stderr, "Server should be called without arguments.\n");
+    return -1;
+  }
+
+  // Communication context struct.
+  // This will hold all information necessary for the connection.
+  printf("-- Initializing Communication Context --\n");
+  struct naaice_communication_context *comm_ctx = NULL;
+
+  // Initialize the communication context struct.
+  if (naaice_swnaa_init_communication_context(&comm_ctx, CONNECTION_PORT)) {
+    return -1;
+  }
+
+  // Now, handle connection setup.
+  printf("-- Setting Up Connection --\n");
+  if (naaice_swnaa_setup_connection(comm_ctx)) {
+    return -1;
+  }
+
+  // Receive MRSP message from the host.
+  printf("-- Doing MRSP --\n");
+  if (naaice_swnaa_do_mrsp(comm_ctx)) {
+    return -1;
+  }
+
+  while (comm_ctx->state >= MRSP_DONE) {
+
+    // Receive data transfer from host.
+    printf("-- Receiving Data Transfer --\n");
+    printf("%d\n", comm_ctx->state);
+    if (naaice_swnaa_receive_data_transfer(comm_ctx)) {
+      return -1;
+    }
+    if (comm_ctx->state < MRSP_DONE) {
+      break;
     }
 
-    // Communication context struct.
-    // This will hold all information necessary for the connection.
-    printf("-- Initializing Communication Context --\n");
-    struct naaice_communication_context *comm_ctx = NULL;
-
-    // Initialize the communication context struct.
-    if (naaice_swnaa_init_communication_context(&comm_ctx, CONNECTION_PORT))
-    {
-        return -1;
+    if (comm_ctx->state == FINISHED) {
+      break;
     }
 
-    // Now, handle connection setup.
-    printf("-- Setting Up Connection --\n");
-    if (naaice_swnaa_setup_connection(comm_ctx))
-    {
-        return -1;
+    // Now that all data has arrived, perform the RPC.
+    printf("-- Doing RPC --\n");
+    printf("Function Code: %d\n", comm_ctx->fncode);
+    uint8_t errorcode = do_procedure(comm_ctx);
+
+    // Finally, write back the results to the host.
+    printf("-- Writing Back Data --\n");
+    if (naaice_swnaa_do_data_transfer(comm_ctx, errorcode)) {
+      return -1;
     }
 
-    // Receive MRSP message from the host.
-    printf("-- Doing MRSP --\n");
-    if (naaice_swnaa_do_mrsp(comm_ctx))
-    {
-        return -1;
+    if (naaice_swnaa_poll_and_handle_connection_event(comm_ctx)) {
+      return -1;
     }
+  }
 
-    while (comm_ctx->state >= MRSP_DONE)
-    {
+  // Disconnect and clean up.
+  printf("-- Cleaning Up --\n");
+  if (naaice_swnaa_disconnect_and_cleanup(comm_ctx)) {
+    return -1;
+  }
 
-        // Receive data transfer from host.
-        printf("-- Receiving Data Transfer --\n");
-        printf("%d\n", comm_ctx->state);
-        if (naaice_swnaa_receive_data_transfer(comm_ctx))
-        {
-            return -1;
-        }
-        if (comm_ctx->state < MRSP_DONE)
-        {
-            break;
-        }
-
-        if (comm_ctx->state == FINISHED) {
-            break;
-        }
-
-        // Now that all data has arrived, perform the RPC.
-        printf("-- Doing RPC --\n");
-        printf("Function Code: %d\n", comm_ctx->fncode);
-        uint8_t errorcode = do_procedure(comm_ctx);
-
-        // Finally, write back the results to the host.
-        printf("-- Writing Back Data --\n");
-        if (naaice_swnaa_do_data_transfer(comm_ctx, errorcode))
-        {
-            return -1;
-        }
-
-        if (naaice_swnaa_poll_and_handle_connection_event(comm_ctx))
-        {
-            return -1;
-        }
-    }
-
-    // Disconnect and clean up.
-    printf("-- Cleaning Up --\n");
-    if (naaice_swnaa_disconnect_and_cleanup(comm_ctx))
-    {
-        return -1;
-    }
-
-    return 0;
+  return 0;
 }

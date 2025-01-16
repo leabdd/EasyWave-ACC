@@ -115,7 +115,7 @@
 #define htonll htobe64
 #define TIMEOUT_RESOLVE_ROUTE 500 // in ms.
 #define POLLING_TIMEOUT 500 // timeout of poll function in ms
-#define LOOP_TIMEOUT 5 // timeout of polling loop in s
+#define LOOP_TIMEOUT 10000 // timeout of polling loop in s
 
 // Maximum allowed number of memory regions.
 // Total of parameters and internal NAA memory regions.
@@ -415,6 +415,7 @@ struct naaice_communication_context
  *    String specifying remote address, ex. "10.3.10.135".
  *  uint16_t port:
  *    Value specifying connection port, ex. 12345.
+ *    port 0 means dynamic port allocation
  *
  * returns:
  *  0 if sucessful, -1 if not.

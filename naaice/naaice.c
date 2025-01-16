@@ -199,10 +199,14 @@ int naaice_init_communication_context(
     return -1;
   }
 
-  // Convert port to string for getaddrinfo.
-  char *port_str = (char*) malloc(128);
-  snprintf(port_str, 128, "%u", port);
-
+  char *port_str = NULL; // dynamic port allocation if port_str = NULL
+  if (port > 0)
+  {
+    // Convert port to string for getaddrinfo.
+    port_str = (char *)malloc(128);
+    snprintf(port_str, 128, "%u", port);
+  }
+  
   // Get remote address from getaddrinfo.
   struct addrinfo *rem_addr = NULL, *loc_addr = NULL;
   if (getaddrinfo(remote_ip, port_str, NULL, &rem_addr)) {
@@ -534,6 +538,18 @@ int naaice_init_rdma_resources(struct naaice_communication_context *comm_ctx){
       // DEFINE COMMUNICATION TYPE!
       .qp_type = IBV_QPT_RC,
       .sq_sig_all = 1};
+
+    int ret;
+    struct ibv_device_attr device_attr;
+    ret = ibv_query_device(comm_ctx->ibv_ctx, &device_attr);
+    if (ret) {
+        fprintf(stderr, "Failed to query device\n");
+    }
+
+    printf("Device capabilities:\n");
+    printf("  Max CQ size (max_cqe): %u\n", device_attr.max_cqe);
+    printf("max_qp_wr: %u\n", device_attr.max_qp_wr);
+
 
   // Make a queue pair, checking for allocation success.
   debug_print("Making queue pair.\n");
@@ -1626,62 +1642,100 @@ int naaice_post_recv_mrsp(struct naaice_communication_context *comm_ctx) {
   return 0;
 }
 
-int naaice_post_recv_data(struct naaice_communication_context *comm_ctx) {
+// int naaice_post_recv_data(struct naaice_communication_context *comm_ctx) {
 
-  debug_print("In naaice_post_recv_data\n");
+//   debug_print("In naaice_post_recv_data\n");
 
-  // Construct the receive request and scatter/gather elements.
-  // We expect a write back from each peer memory region indicated as outputs
-  // with the to_write flag. This can be set with naaice_set_output_mr.
+//   // Construct the receive request and scatter/gather elements.
+//   // We expect a write back from each peer memory region indicated as outputs
+//   // with the to_write flag. This can be set with naaice_set_output_mr.
 
-  // Get number of output regions to be recieved.
-  uint8_t n_output_mrs = 0;
-  for (unsigned int i = 0; i < comm_ctx->no_peer_mrs; i++) {
-    if (comm_ctx->mr_peer_data[i].to_write) { n_output_mrs++; }
-  }
+//   // Get number of output regions to be recieved.
+//   uint8_t n_output_mrs = 0;
+//   for (unsigned int i = 0; i < comm_ctx->no_peer_mrs; i++) {
+//     if (comm_ctx->mr_peer_data[i].to_write) { n_output_mrs++; }
+//   }
 
-  // We will have one write request (and one scatter/gather elements) for
-  // each memory region to be written.
-  struct ibv_recv_wr wr[n_output_mrs], *bad_wr = NULL;
-  struct ibv_sge sge[n_output_mrs];
+//   // We will have one write request (and one scatter/gather elements) for
+//   // each memory region to be written.
+//   struct ibv_recv_wr wr[n_output_mrs], *bad_wr = NULL;
+//   struct ibv_sge sge[n_output_mrs];
 
-  // Construct write requests and scatter/gather elements for all memory
-  // regions to be sent.
-  int8_t mr_idx = 0;
-  for (int i = 0; (i < comm_ctx->no_local_mrs) && (mr_idx < n_output_mrs); i++) {
+//   // Construct write requests and scatter/gather elements for all memory
+//   // regions to be sent.
+//   int8_t mr_idx = 0;
+//   for (int i = 0; (i < comm_ctx->no_local_mrs) && (mr_idx < n_output_mrs); i++) {
 
-    if (comm_ctx->mr_peer_data[i].to_write) {
+//     if (comm_ctx->mr_peer_data[i].to_write) {
 
-      memset(&wr[mr_idx], 0, sizeof(wr[mr_idx]));
-      wr[mr_idx].wr_id = mr_idx;
-      wr[mr_idx].sg_list = &sge[mr_idx];
-      wr[mr_idx].num_sge = 1;
-      wr[mr_idx].next = &wr[mr_idx+1];
+//       memset(&wr[mr_idx], 0, sizeof(wr[mr_idx]));
+//       wr[mr_idx].wr_id = mr_idx;
+//       wr[mr_idx].sg_list = &sge[mr_idx];
+//       wr[mr_idx].num_sge = 1;
+//       wr[mr_idx].next = &wr[mr_idx+1];
 
-      // If this is the last memory region to be recieved, then the wr.next
-      // field should be null. Otherwise it points to the next request.
-      if(mr_idx == n_output_mrs-1) {
-        wr[mr_idx].next = NULL;
-      }
-      else {
-        wr[mr_idx].next = &wr[mr_idx+1];
-      }
+//       // If this is the last memory region to be recieved, then the wr.next
+//       // field should be null. Otherwise it points to the next request.
+//       if(mr_idx == n_output_mrs-1) {
+//         wr[mr_idx].next = NULL;
+//       }
+//       else {
+//         wr[mr_idx].next = &wr[mr_idx+1];
+//       }
 
-      sge[mr_idx].addr = (uintptr_t)comm_ctx->mr_local_data[i].addr;
-      sge[mr_idx].length = comm_ctx->mr_local_data[i].ibv->length;
-      sge[mr_idx].lkey = comm_ctx->mr_local_data[i].ibv->lkey;
+//       sge[mr_idx].addr = (uintptr_t)comm_ctx->mr_local_data[i].addr;
+//       sge[mr_idx].length = comm_ctx->mr_local_data[i].ibv->length;
+//       sge[mr_idx].lkey = comm_ctx->mr_local_data[i].ibv->lkey;
 
-      debug_print("recv addr: %p, length: %d, lkey %d\n",
-        (void*) sge[mr_idx].addr, sge[mr_idx].length, sge[mr_idx].lkey);
+//       debug_print("recv addr: %p, length: %d, lkey %d\n",
+//         (void*) sge[mr_idx].addr, sge[mr_idx].length, sge[mr_idx].lkey);
 
-      mr_idx++;
-    }
-  }
+//       mr_idx++;
+//     }
+//   }
 
-  // Post the receive.
-  int post_result = ibv_post_recv(comm_ctx->qp, &wr[0], &bad_wr);
+//   // Post the receive.
+//   int post_result = ibv_post_recv(comm_ctx->qp, &wr[0], &bad_wr);
+//   if (post_result) {
+//     fprintf(stderr, "Posting receive for data failed with error %d.\n",
+//       post_result);
+//     return post_result;
+//   }
+
+//   return 0;
+// }
+
+int naaice_post_recv_data(
+  struct naaice_communication_context *comm_ctx) {
+
+  debug_print("In naaice_swnaa_post_recv_data\n");
+
+  // DYL: Changed this back to constructing only a single, empty recv request.
+  // Information about input and output regions is recieved from the host
+  // during MRSP in the announcement packet MR flags.
+
+  // Construct a single, simple recv request.
+  struct ibv_recv_wr wr;
+  struct ibv_recv_wr *bad_wr = NULL;
+  struct ibv_sge sge;
+
+  memset(&wr, 0, sizeof(struct ibv_recv_wr));
+  wr.wr_id = 0;
+  wr.sg_list = &sge;
+  wr.num_sge = 1;
+  wr.next = NULL;
+
+  sge.addr = 0;
+  sge.length = 0;
+  sge.lkey = comm_ctx->mr_local_data[0].ibv->lkey;
+
+  debug_print("recv addr: %p, length: %d, lkey %d\n",
+    (void*) sge.addr, sge.length, sge.lkey);
+
+  // Post the recieve.
+  int post_result = ibv_post_recv(comm_ctx->qp, &wr, &bad_wr);
   if (post_result) {
-    fprintf(stderr, "Posting receive for data failed with error %d.\n",
+    fprintf(stderr, "Posting recieve for data failed with error %d.\n",
       post_result);
     return post_result;
   }
