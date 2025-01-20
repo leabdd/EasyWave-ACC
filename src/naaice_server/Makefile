@@ -12,7 +12,7 @@ naaice_swnaa.o: ../../naaice/naaice_swnaa.c ../../naaice/naaice.h
 naaice.o: ../../naaice/naaice.c ../../naaice/naaice.h
 	$(CC) $(CFLAGS) -c ../../naaice/naaice.c -DDEBUG -O1
 
-easyWave_naaServer: ewKStepServer.cpp *.cpp naaice.o naaice_swnaa.o
+easyWave_naaServer: ewKStepServer.cpp naaice.o naaice_swnaa.o
 	$(CC) $(CFLAGS) $^ -o $@ $(LDFLAGS)
 	rm -rf *.o
 

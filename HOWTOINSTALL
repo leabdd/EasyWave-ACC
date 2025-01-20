@@ -1,0 +1,26 @@
+Bachelorarbeit Lea Budde 
+---------------------------------
+NAAICE Implementation in easyWave
+---------------------------------
+HOWTOINSTALL
+
+Fuer Installation auf NAAICE-Server der Universitaet Potsdam sind die bereits kompilierten Dateien in "bin"-Ordner nutzbar.
+
+1. easyWave_naaServer aus "bin" auf naaice2 kopieren und ausfuehren
+2. easyWave_naa aus "bin" auf naaice1 kopieren und ausfuehren mit Startparameter "-grid GRIDDATEI -source SZENARIO -time SIMULATIONSDAUER"
+	- weitere Optionale Parameter sind moeglich z.B. "-poi POIDATEI"
+	- Ausgabe von easyWave erfolgt in Ordner von easyWave_naa
+
+
+Fuer sonstige Installation: 
+
+1. in "./naaice/naaice_ap2.c" LOCAL_IP zu IP des Clients aendern und REMOTE_IP zu IP des Servers aendern
+2. Port 12345 auf Client und Server freigeben oder in "./naaice/naaice.c", "./naaice/naaice_ap2.c" und "./src/naaice_server/ewKStepServer.hpp" CONNECTION_PORT aendern zu anderen freigegebenen Port
+3. in Ordner "./src/naaice_client/" Makefile ausfuehren mit "make all"
+4. easyWave_naa in einen Ordner kopieren wo Ausfuehrung stattfinden soll.
+5. in Ordner "./src/naaice_server/" Makefile ausfuehren mit "make all"
+6. easyWave_naaServer auf Server kopieren
+7. easyWave_naaServer ausfuehren
+8. easyWave_naa ausfuehren mit Startparameter "-grid GRIDDATEI -source SZENARIO -time SIMULATIONSDAUER"
+	- weitere Optionale Parameter sind moeglich z.B. "-poi POIDATEI"
+	- Ausgabe von easyWave erfolgt in Ordner von easyWave_naa

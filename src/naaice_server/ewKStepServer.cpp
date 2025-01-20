@@ -2,39 +2,14 @@
 #include <stdlib.h>
 #include <math.h>
 #include <string.h>
-
-#include "utilits.h"
-#include "cOgrd.h"
-#include "easywave.h"
-
-#include "../../naaice/naaice.h"
-#include "../../naaice/naaice_swnaa.h"
 #include <stdint.h>
 #include <unistd.h>
 
-#define CONNECTION_PORT 12345
+#include "ewKStepServer.hpp"
+#include "../../naaice/naaice.h"
+#include "../../naaice/naaice_swnaa.h"
 
-#define Re 6384.e+3  // Earth radius
-#define Gravity 9.81 // gravity acceleration
-
-#define MAX_VARS_PER_NODE 9
-#define iD 0
-#define iH 1    // Height
-#define iHmax 2 // Max height
-#define iM 3    // Discharge flux in latitude (lambda)
-#define iN 4    // Discharge flux in longitude (theta)
-#define iR1 5
-#define iR2 6
-#define iR4 7
-#define iTime 8
-
-typedef double real;
-
-struct GRIDNODE {
-  real v[MAX_VARS_PER_NODE];
-};
-
-bool first_iteration = true;
+struct EWPARAMS Par; 
 
 static int NLon, NLat;
 static double LonMin, LonMax, LatMin, LatMax;
@@ -52,18 +27,8 @@ static int Jmin;
 static int Jmax;
 double simtime;
 
-#define ind(j, i) ((i - 1) * NLat + j - 1)
-#define getLon(i) (LonMin + (i - 1) * DLon)
-#define getLat(j) (LatMin + (j - 1) * DLat)
-
-#define nodL (nod - NLat)
-#define nodR (nod + NLat)
-#define nodD (nod - 1)
-#define nodU (nod + 1)
-#define nodRD (nod + NLat - 1)
-#define nodLU (nod - NLat + 1)
-
-#define vTime(i, j) Node[((i) - 1) * NLat + (j) - 1].v[iTime]
+bool first_iteration = true;
+int output_interval;
 
 int ewKernel_Step(double mtime) {
 
@@ -294,38 +259,40 @@ int ewKernel_Step(double mtime) {
 
 uint8_t do_procedure(struct naaice_communication_context *comm_ctx) {
 
-  // Copy single_send data only in the first iteration
+  // Copy single_send data only during the first iteration
   if (first_iteration == true) {
     Node = reinterpret_cast<GRIDNODE *>(comm_ctx->mr_local_data[0].addr);
     memcpy(&Imin, comm_ctx->mr_local_data[1].addr, sizeof(int));
     memcpy(&Imax, comm_ctx->mr_local_data[2].addr, sizeof(int));
     memcpy(&Jmin, comm_ctx->mr_local_data[3].addr, sizeof(int));
     memcpy(&Jmax, comm_ctx->mr_local_data[4].addr, sizeof(int));
-
     memcpy(&NLon, comm_ctx->mr_local_data[5].addr, sizeof(int));
     memcpy(&NLat, comm_ctx->mr_local_data[6].addr, sizeof(int));
-
     R6 = reinterpret_cast<real *>(comm_ctx->mr_local_data[7].addr);
     C1 = reinterpret_cast<real *>(comm_ctx->mr_local_data[8].addr);
     C2 = reinterpret_cast<real *>(comm_ctx->mr_local_data[9].addr);
     C3 = reinterpret_cast<real *>(comm_ctx->mr_local_data[10].addr);
     C4 = reinterpret_cast<real *>(comm_ctx->mr_local_data[11].addr);
-
     memcpy(&Par, comm_ctx->mr_local_data[12].addr, sizeof(EWPARAMS));
+
     first_iteration = false;
+
+    // Set the output interval depending on if POI exists
+    output_interval = Par.filePoi ? Par.dtOutPoi : Par.dtOutGrid;
   }
 
   memcpy(&simtime, comm_ctx->mr_local_data[13].addr, sizeof(double));
 
   // For Loop on NAA to decrease the amount of data transfer
-  for (double i = simtime; i < simtime + Par.dtOutGrid; i += Par.timestep) {
+  // If POI exists, then we need to output the data at a different interval
+  for (double i = simtime; i < simtime + output_interval; i += Par.timestep) {
     ewKernel_Step(i);
     if (i >= Par.timeMax) {
       break;
     }
   }
 
-  // Copy back the data to the host for Output
+  // Copy back data to host for Output
   comm_ctx->mr_local_data[0].addr = reinterpret_cast<char *>(Node);
   memcpy(comm_ctx->mr_local_data[1].addr, &Imin, sizeof(int));
   memcpy(comm_ctx->mr_local_data[2].addr, &Imax, sizeof(int));
@@ -370,7 +337,6 @@ int main(int argc, __attribute__((unused)) char *argv[]) {
 
     // Receive data transfer from host.
     printf("-- Receiving Data Transfer --\n");
-    printf("%d\n", comm_ctx->state);
     if (naaice_swnaa_receive_data_transfer(comm_ctx)) {
       return -1;
     }

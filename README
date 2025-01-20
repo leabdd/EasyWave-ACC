@@ -1,0 +1,40 @@
+Bachelorarbeit Lea Budde 
+---------------------------------
+NAAICE Implementation in easyWave
+---------------------------------
+README
+
+Ordnerstruktur naaice Branch:
+
+ |- bin             # Kompilierte Dateien und Tools fuer Ausgabe der Daten in Bilder
+ |- naaice		 	# NAAICE Bibliothek Version 04/12/2024
+ |- src			 	# Quelldateien
+ |- storage		 	# Speicher fuer Grids, POI und Tsunamiszenarien von Dr. Babeyko
+ |- validation		# Validierungslauf easyWave von Dr. Babeyko (Grobes Grid, O2 Kompilierung)
+ |- README              
+ |- HOWTOINSTALL        
+
+Bin Ordner:
+
+ |- bin
+     |- easyWave_naa		    # easyWave Client
+     |- easyWave_naaServer      # easyWave Server
+     |- poi2png.sh 		        # Ausgabe von Wellenhoehe-Zeit-Diagramm an POI als PNG
+     |- ssh2png.sh		        # Ausgabe von Tsunamisimulation als GIF
+     |- sshmax2png.sh		    # Ausgabe von maximaler Wellenhoehe ueber gesamten Simulationszeitraum als PNG
+                        
+Quelldateien:           
+                        
+ |- src                 
+     |- naaice_client    	    # Quelldateien fuer Client
+	     |- EasyWave.cpp 	    # Main Funktion Client 
+     |- naaice_server    	    # Quelldateien fuer Server
+	     |- ewKStepServer.cpp 	# Main Funktion Server 
+
+Speicher: 
+
+ |- storage
+     |- g08r1Medi.btm           	# grobes Grid fuer Testzwecke/Validierung
+     |- g08r2Medi.grd           	# feines Grid zur Nutzung fuer Vorhersagen
+     |- poiMedi.poi			        # Points of Interest Mittelmeerraum
+     |- uz.piHellenicW84_21_09.grd	# Tsunamiszenario Mittelmeerraum
