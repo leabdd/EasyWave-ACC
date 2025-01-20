@@ -26,8 +26,10 @@ double get_wall_time() {
 #define omp_get_wtime() get_wall_time()
 #endif
 
-#define LOCAL_IP 10.3.10.41
-#define REMOTE_IP 10.3.10.42
+// currently unused by NAAICE
+// if you want to use it, change definition in naaice_ap2.c
+// #define LOCAL_IP 10.3.10.41
+// #define REMOTE_IP 10.3.10.42
 
 int Imin, Imax, Jmin, Jmax;
 real *R6, *C1, *C2, *C3, *C4;
@@ -211,6 +213,7 @@ int main(int argc, char **argv) {
       lastScrn = simtime;
     }
 
+    // Start Simulation on NAA
     if (naa_invoke(handle)) {
       fprintf(stderr, "Error during naa_invoke. Exiting.\n");
       return -1;
@@ -252,8 +255,10 @@ int main(int argc, char **argv) {
   } // main loop
   Log.print("Finishing main loop");
 
+  // Disconnect and clean up NAA
   printf("-- Cleaning Up NAA --\n");
   naa_finalize(handle);
+  free(handle);
 
   if (POIEXIST && Par.dtOutPoi && lastPoi != Par.timeMax) {
     ewKernel_Query_SSH(poi.idxW, sshPoi);
